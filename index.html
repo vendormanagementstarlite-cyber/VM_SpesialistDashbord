@@ -6584,14 +6584,15 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     }
     $id('pj-a-nama').onchange = fillEmail;
     $id('pj-a-nama').oninput = function () {
-      var p = byName[normCo(this.value)], f = { direksi: 'direksi', kontak: 'hp', alamat: 'alamat' };
+      var p = byName[normCo(this.value)], f = { direksi: 'direksi', kontak: 'hp', alamat: 'alamat', email: 'email' };
       if (!p) return;
-      fillEmail();
       Object.keys(f).forEach(function (k) {
         var el = $id('pj-a-' + k), v = String(p[f[k]] || '').trim();
+        if (k === 'email') v = v.split(/[;,\s]+/).filter(Boolean).join('; ');
         if (el && v && (!el.value.trim() || auto[k])) { el.value = v; auto[k] = 1; }
       });
       $id('pj-a-src').textContent = 'Data terisi dari Info Perseroan: ' + p.nama + '. Periksa lalu simpan.';
+      if (!$id('pj-a-email').value.trim()) fillEmail();
     };
     $id('pj-a-go').onclick = function () {
       var b = this, d = {}, er = $id('pj-a-err');
