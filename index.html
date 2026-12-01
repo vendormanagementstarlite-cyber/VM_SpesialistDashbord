@@ -6620,7 +6620,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     return out.sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama)); });
   }
   function openAdd() {
-    var F = [['nama', 'Nama perusahaan *', 'ketik atau pilih dari Info Perseroan'], ['direksi', 'Nama direksi', ''], ['kontak', 'Kontak (telepon)', ''], ['email', 'Email (pisahkan dengan ;)', 'nama@perusahaan.com'], ['alamat', 'Alamat perusahaan', ''], ['gudang', 'Alamat gudang (opsional)', 'bisa diisi mitra lewat formulir'], ['kota', 'Kota gudang (opsional)', '']];
+    var F = [['nama', 'Nama lengkap perusahaan *', 'mis. PT ABIMANYU BANGKIT MANDIRI, pilih dari Info Perseroan'], ['direksi', 'Nama direksi', ''], ['kontak', 'Kontak (telepon)', ''], ['email', 'Email (pisahkan dengan ;)', 'nama@perusahaan.com'], ['alamat', 'Alamat perusahaan', ''], ['gudang', 'Alamat gudang (opsional)', 'bisa diisi mitra lewat formulir'], ['kota', 'Kota gudang (opsional)', '']];
     var cand = persCandidates(), byName = {};
     cand.forEach(function (p) { byName[normCo(p.nama)] = p; });
     var h = hdr('<i class="fa-solid fa-plus"></i> Tambah mitra', 'Pilih dari Info Perseroan agar data terisi otomatis, atau ketik manual') +
@@ -6636,10 +6636,15 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       var n = $id('pj-a-nama').value.trim(); if (n.length < 3 || n === lastEm) return; lastEm = n;
       api('pj.emails', { nama: n }, 30000).then(function (r) {
         var el = $id('pj-a-email'), v = (r.emails || []).join('; ');
-        if (el && v && n === $id('pj-a-nama').value.trim() && (!el.value.trim() || auto.email)) { el.value = v; auto.email = 1; $id('pj-a-src').textContent = 'Email terisi dari Info Perseroan. Periksa lalu simpan.'; }
+        if (el && v && n === $id('pj-a-nama').value.trim() && !el.value.trim()) { el.value = v; auto.email = 1; $id('pj-a-src').textContent = 'Email terisi dari Info Perseroan. Periksa lalu simpan.'; }
       }).catch(function () { });
     }
-    $id('pj-a-nama').onchange = fillEmail;
+    $id('pj-a-nama').onchange = function () {
+      var p = byName[normCo(this.value)];
+      if (p) { this.value = p.nama; this.oninput(); }
+      else if (this.value.trim().length > 2) $id('pj-a-src').textContent = 'Nama ini belum ada di Info Perseroan. Tulis nama lengkap perusahaan (termasuk PT/CV) agar sesuai dokumen.';
+      fillEmail();
+    };
     $id('pj-a-nama').oninput = function () {
       var p = byName[normCo(this.value)], f = { direksi: 'direksi', kontak: 'hp', alamat: 'alamat', email: 'email' };
       if (!p) return;
