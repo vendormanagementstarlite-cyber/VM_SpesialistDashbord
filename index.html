@@ -6555,14 +6555,34 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 
   /* ---------- generate ---------- */
   /* ---------- tambah mitra ---------- */
+  function persCandidates() {
+    var have = {}; S.items.forEach(function (it) { have[normCo(val(it, C.NAMA))] = 1; });
+    var list = []; try { list = (typeof STATE !== 'undefined' && STATE.perseroan) || []; } catch (e) { }
+    var seen = {}, out = [];
+    list.forEach(function (p) { var k = normCo(p.nama); if (!k || have[k] || seen[k]) return; seen[k] = 1; out.push(p); });
+    return out.sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama)); });
+  }
   function openAdd() {
-    var F = [['nama', 'Nama perusahaan *', 'PT ...'], ['direksi', 'Nama direksi', 'mis. Budi Santoso'], ['kontak', 'Kontak (telepon)', '08...'], ['email', 'Email (pisahkan dengan ;)', 'nama@perusahaan.com'], ['alamat', 'Alamat perusahaan', ''], ['gudang', 'Alamat gudang (opsional)', 'bisa diisi mitra lewat formulir'], ['kota', 'Kota gudang (opsional)', '']];
-    var h = hdr('<i class="fa-solid fa-plus"></i> Tambah mitra', 'Ditulis sebagai baris baru di sheet Acrobatic Law') +
-      F.map(function (f) { return '<div class="pj-field"><label>' + f[1] + '</label><input class="pj-in" id="pj-a-' + f[0] + '" placeholder="' + f[2] + '" autocomplete="off"></div>'; }).join('') +
+    var F = [['nama', 'Nama perusahaan *', 'ketik atau pilih dari Info Perseroan'], ['direksi', 'Nama direksi', ''], ['kontak', 'Kontak (telepon)', ''], ['email', 'Email (pisahkan dengan ;)', 'nama@perusahaan.com'], ['alamat', 'Alamat perusahaan', ''], ['gudang', 'Alamat gudang (opsional)', 'bisa diisi mitra lewat formulir'], ['kota', 'Kota gudang (opsional)', '']];
+    var cand = persCandidates(), byName = {};
+    cand.forEach(function (p) { byName[normCo(p.nama)] = p; });
+    var h = hdr('<i class="fa-solid fa-plus"></i> Tambah mitra', 'Pilih dari Info Perseroan agar data terisi otomatis, atau ketik manual') +
+      F.map(function (f) { return '<div class="pj-field"><label>' + f[1] + '</label><input class="pj-in" id="pj-a-' + f[0] + '" placeholder="' + f[2] + '" autocomplete="off"' + (f[0] === 'nama' ? ' list="pj-a-dl"' : '') + '></div>'; }).join('') +
+      '<datalist id="pj-a-dl">' + cand.map(function (p) { return '<option value="' + E(p.nama) + '">'; }).join('') + '</datalist>' +
+      '<p class="pj-sub" id="pj-a-src" style="margin-top:8px">' + (cand.length ? cand.length + ' perusahaan di Info Perseroan belum masuk Perjanjian.' : 'Tidak ada data Info Perseroan yang bisa dipilih; isi manual.') + '</p>' +
       '<p class="pj-sub" id="pj-a-err" style="color:var(--pj-bad);margin-top:8px" hidden></p>' +
       '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-a-go"><i class="fa-solid fa-check"></i> Simpan</button></div>';
-    var ov = overlay(h, false);
+    var ov = overlay(h, false), auto = {};
     $id('pj-a-nama').focus();
+    $id('pj-a-nama').oninput = function () {
+      var p = byName[normCo(this.value)], f = { direksi: 'direksi', kontak: 'hp', alamat: 'alamat' };
+      if (!p) return;
+      Object.keys(f).forEach(function (k) {
+        var el = $id('pj-a-' + k), v = String(p[f[k]] || '').trim();
+        if (el && v && (!el.value.trim() || auto[k])) { el.value = v; auto[k] = 1; }
+      });
+      $id('pj-a-src').textContent = 'Data terisi dari Info Perseroan: ' + p.nama + '. Periksa lalu simpan.';
+    };
     $id('pj-a-go').onclick = function () {
       var b = this, d = {}, er = $id('pj-a-err');
       F.forEach(function (f) { d[f[0]] = $id('pj-a-' + f[0]).value.trim(); });
