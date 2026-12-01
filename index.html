@@ -6247,6 +6247,12 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   function linkKind(v) { v = String(v || ''); if (/\/document\/d\/|\/file\/d\/|\/spreadsheets\/d\//.test(v)) return 'file'; if (/\/drive\/folders\//.test(v)) return 'folder'; return v ? 'other' : ''; }
   function linkIc(v) { var k = linkKind(v); if (!k) return '<span class="pj-mutet" title="Belum ada link">–</span>'; return '<a href="' + E(v) + '" target="_blank" rel="noopener" title="' + (k === 'folder' ? 'Buka folder' : 'Buka dokumen') + '" onclick="event.stopPropagation()"><i class="fa-solid ' + (k === 'folder' ? 'fa-folder-open' : 'fa-file-lines') + '"></i></a>'; }
   function api(a, b, t) { return apiPost(a, b || {}, t); }
+  function emailsOf(it) {
+    if (it.emails && it.emails.length) return it.emails;
+    var p = persOf(val(it, C.NAMA)), src = (p && p.email) || val(it, C.EMAIL), out = [];
+    String(src || '').split(/[;,\s]+/).forEach(function (e) { if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && out.indexOf(e) < 0) out.push(e); });
+    return out;
+  }
 
   /* ---------- kelompok dari Info Perseroan ---------- */
   var normCo = function (v) { return String(v || '').toUpperCase().replace(/\b(PT|CV|TBK|UD|PD|KOPERASI)\b\.?/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim(); };
@@ -6440,7 +6446,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   function openDetail(id) {
     var it = byId(id); if (!it) return;
     var kv = function (a, b) { return '<span>' + a + '</span><b>' + (b ? E(b) : '<i class="pj-mutet">-</i>') + '</b>'; };
-    var wakil = val(it, C.PIC), k = kel(it), em = (it.emails || []).join(', ');
+    var wakil = val(it, C.PIC), k = kel(it), em = emailsOf(it).join(', ');
     var h = hdr(E(val(it, C.NAMA)), k ? E(k) : '') +
       '<div class="pj-sec"><h5>Identitas</h5><div class="pj-kv">' + kv('Direksi', val(it, C.DIREKSI)) + kv('Kontak', val(it, C.KONTAK)) + kv('Email kirim', em || '(tidak ada di Info Perseroan)') + kv('Email di sheet', val(it, C.EMAIL)) + kv('Alamat', val(it, C.ALAMAT)) + '</div></div>' +
       '<div class="pj-sec"><h5>Penandatangan</h5><div class="pj-kv">' + (wakil ? kv('Diwakilkan', wakil) + kv('Jabatan', val(it, C.JAB)) : kv('Nama', val(it, C.DIREKSI)) + kv('Jabatan', 'Direktur')) + '</div></div>' +
@@ -6496,7 +6502,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     function toInfo() {
       var to = $id('pj-m-to');
       if (st.kind === 'admin') { to.value = (cfg.admin || []).join('; '); to.disabled = false; $id('pj-m-tol').textContent = 'Penerima (To) · daftar admin tetap dari Pengaturan'; }
-      else if (single) { to.value = (it0.emails || []).join('; '); to.disabled = false; $id('pj-m-tol').textContent = 'Penerima (To) · dari Info Perseroan, bisa diubah'; }
+      else if (single) { to.value = emailsOf(it0).join('; '); to.disabled = false; $id('pj-m-tol').textContent = 'Penerima (To) · dari Info Perseroan, bisa diubah'; }
       else { to.value = ''; to.disabled = true; to.placeholder = 'otomatis per mitra dari Info Perseroan'; $id('pj-m-tol').textContent = 'Penerima (To)'; }
     }
     function paint() {
