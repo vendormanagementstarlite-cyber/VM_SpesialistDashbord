@@ -6574,9 +6574,19 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-a-go"><i class="fa-solid fa-check"></i> Simpan</button></div>';
     var ov = overlay(h, false), auto = {};
     $id('pj-a-nama').focus();
+    var lastEm = '';
+    function fillEmail() {
+      var n = $id('pj-a-nama').value.trim(); if (n.length < 3 || n === lastEm) return; lastEm = n;
+      api('pj.emails', { nama: n }, 30000).then(function (r) {
+        var el = $id('pj-a-email'), v = (r.emails || []).join('; ');
+        if (el && v && n === $id('pj-a-nama').value.trim() && (!el.value.trim() || auto.email)) { el.value = v; auto.email = 1; $id('pj-a-src').textContent = 'Email terisi dari Info Perseroan. Periksa lalu simpan.'; }
+      }).catch(function () { });
+    }
+    $id('pj-a-nama').onchange = fillEmail;
     $id('pj-a-nama').oninput = function () {
       var p = byName[normCo(this.value)], f = { direksi: 'direksi', kontak: 'hp', alamat: 'alamat' };
       if (!p) return;
+      fillEmail();
       Object.keys(f).forEach(function (k) {
         var el = $id('pj-a-' + k), v = String(p[f[k]] || '').trim();
         if (el && v && (!el.value.trim() || auto[k])) { el.value = v; auto[k] = 1; }
