@@ -6542,7 +6542,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       '<div class="pj-field" id="pj-m-jw"><label>Dokumen</label><div class="pj-opts" id="pj-m-jenis">' + JK.map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + JN[k].label + '</div>'; }).join('') + '</div></div>' +
       '<div class="pj-field" id="pj-m-aw"><label>Lampiran</label><div class="pj-opts" id="pj-m-att"><div class="pj-opt" data-k="pdf">PDF dari link dokumen</div><div class="pj-opt" data-k="link">Tautan saja</div><div class="pj-opt" data-k="none">Tanpa lampiran</div></div></div>' +
       '<div class="pj-field"><label id="pj-m-tol">Penerima (To)</label><input class="pj-in" id="pj-m-to" placeholder="otomatis"></div>' +
-      '<div class="pj-field"><label>CC (isi manual, pisahkan dengan ;)</label><input class="pj-in" id="pj-m-cc" placeholder="opsional"></div>' +
+      '<div class="pj-field"><label>CC (bawaan dari Pengaturan, bisa diubah · pisahkan dengan ;)</label><input class="pj-in" id="pj-m-cc" placeholder="opsional"></div>' +
       '<div class="pj-field"><label>Subjek</label><input class="pj-in" id="pj-m-sub"></div>' +
       '<div class="pj-field"><label>Isi email · variabel memakai header sheet, mis. {{NAMA_MITRA}} {{NAMA_DIREKSI}} {{JENIS_DOKUMEN}} {{NO_DOKUMEN}}</label><textarea class="pj-ta" id="pj-m-isi" style="min-height:180px"></textarea></div>' +
       '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px"><input type="checkbox" id="pj-m-force"> Kirim ulang (abaikan cek kirim ganda 24 jam)</label>' +
@@ -6551,7 +6551,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var ov = overlay(h, false);
     function tpl() { var t = (cfg.tpl || {})[st.kind] || {}; $id('pj-m-sub').value = t.subjek || ''; $id('pj-m-isi').value = t.isi || ''; }
     function toInfo() {
-      var to = $id('pj-m-to');
+      var to = $id('pj-m-to'); $id('pj-m-cc').value = (((cfg.cc || {})[st.kind]) || []).join('; ');
       if (st.kind === 'admin') { to.value = (cfg.admin || []).join('; '); to.disabled = false; $id('pj-m-tol').textContent = 'Penerima (To) · daftar admin tetap dari Pengaturan'; }
       else if (single) { to.value = emailsOf(it0).join('; '); to.disabled = false; $id('pj-m-tol').textContent = 'Penerima (To) · dari Info Perseroan, bisa diubah'; }
       else { to.value = ''; to.disabled = true; to.placeholder = 'otomatis per mitra dari Info Perseroan'; $id('pj-m-tol').textContent = 'Penerima (To)'; }
@@ -6743,22 +6743,24 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 
   /* ---------- pengaturan & log ---------- */
   function openCfg() {
-    var c = S.cfg || { admin: [], expDays: 7, remind: [3, 6], tpl: {} }, cur = 'data';
+    var c = S.cfg || { admin: [], expDays: 7, remind: [3, 6], tpl: {}, cc: {} }, cur = 'data';
     var h = hdr('<i class="fa-solid fa-gear"></i> Pengaturan Perjanjian') +
       '<div class="pj-field"><label>Penerima tetap email admin (Done Email To Admin) — pisahkan dengan ;</label><textarea class="pj-ta" id="pj-c-admin" style="min-height:70px">' + E((c.admin || []).join('; ')) + '</textarea></div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="pj-field" style="flex:1 1 160px"><label>Masa berlaku tautan formulir (hari)</label><input class="pj-in" type="number" min="1" max="60" id="pj-c-exp" value="' + E(c.expDays) + '"></div>' +
       '<div class="pj-field" style="flex:1 1 160px"><label>Pengingat otomatis (hari ke-, pisahkan koma)</label><input class="pj-in" id="pj-c-rem" value="' + E((c.remind || []).join(', ')) + '"></div></div>' +
       '<div class="pj-field"><label>Isi email bawaan</label><div class="pj-opts" id="pj-c-k">' + Object.keys(KIND).filter(function (k) { return k !== 'custom'; }).map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + KIND[k] + '</div>'; }).join('') + '</div></div>' +
+      '<div class="pj-field"><label>CC bawaan untuk jenis email ini (pisahkan dengan ;) — otomatis terisi di kolom CC, tetap bisa diubah per email</label><input class="pj-in" id="pj-c-cc" placeholder="opsional"></div>' +
       '<div class="pj-field"><label>Subjek</label><input class="pj-in" id="pj-c-sub"></div><div class="pj-field"><label>Isi</label><textarea class="pj-ta" id="pj-c-isi" style="min-height:170px"></textarea></div>' +
       '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-c-save"><i class="fa-solid fa-floppy-disk"></i> Simpan pengaturan</button></div>';
-    var ov = overlay(h, false), tpl = JSON.parse(JSON.stringify(c.tpl || {}));
-    function keep() { tpl[cur] = { subjek: $id('pj-c-sub').value, isi: $id('pj-c-isi').value }; }
-    function show(k) { cur = k; ov.querySelectorAll('#pj-c-k .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === k); }); var t = tpl[k] || {}; $id('pj-c-sub').value = t.subjek || ''; $id('pj-c-isi').value = t.isi || ''; }
+    var ov = overlay(h, false), tpl = JSON.parse(JSON.stringify(c.tpl || {})), ccs = {};
+    Object.keys(c.cc || {}).forEach(function (k) { ccs[k] = (c.cc[k] || []).join('; '); });
+    function keep() { tpl[cur] = { subjek: $id('pj-c-sub').value, isi: $id('pj-c-isi').value }; ccs[cur] = $id('pj-c-cc').value; }
+    function show(k) { cur = k; ov.querySelectorAll('#pj-c-k .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === k); }); var t = tpl[k] || {}; $id('pj-c-sub').value = t.subjek || ''; $id('pj-c-isi').value = t.isi || ''; $id('pj-c-cc').value = ccs[k] || ''; }
     ov.querySelectorAll('#pj-c-k .pj-opt').forEach(function (o) { o.onclick = function () { keep(); show(o.dataset.k); }; });
     show('data');
     $id('pj-c-save').onclick = function () {
       keep(); var btn = this; btn.disabled = true;
-      api('pj.cfg.save', { cfg: { admin: $id('pj-c-admin').value, expDays: $id('pj-c-exp').value, remind: $id('pj-c-rem').value, tpl: tpl } }).then(function (r) { S.cfg = r.cfg; toast('Pengaturan tersimpan', 'success'); closeOv(); })
+      api('pj.cfg.save', { cfg: { admin: $id('pj-c-admin').value, expDays: $id('pj-c-exp').value, remind: $id('pj-c-rem').value, tpl: tpl, cc: ccs } }).then(function (r) { S.cfg = r.cfg; toast('Pengaturan tersimpan', 'success'); closeOv(); })
         .catch(function (e) { btn.disabled = false; toast(e.message, 'error', 6000); });
     };
   }
