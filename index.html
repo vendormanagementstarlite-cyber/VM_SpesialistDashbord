@@ -6337,7 +6337,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       return true;
     });
     var k = S.sort.k, d = S.sort.d;
-    var key = function (it) { if (k === 'kel') return kel(it); if (k === 'nm') return val(it, C.NAMA).toLowerCase(); if (k === 'pic') return val(it, C.DIREKSI).toLowerCase(); if (k === 'kon') return val(it, C.KONTAK); if (k === 'sd') return val(it, C.ST_DATA); if (k === 'rm') return val(it, C.RM_SANS).toLowerCase(); if (k === 'st') return Math.min.apply(null, JK.map(function (j) { return rank(val(it, JN[j].st)); })); return ''; };
+    var key = function (it) { if (k === 'kel') return kel(it); if (k === 'gd') return val(it, C.KOTA).toLowerCase(); if (k === 'nm') return val(it, C.NAMA).toLowerCase(); if (k === 'pic') return val(it, C.DIREKSI).toLowerCase(); if (k === 'kon') return val(it, C.KONTAK); if (k === 'sd') return val(it, C.ST_DATA); if (k === 'rm') return val(it, C.RM_SANS).toLowerCase(); if (k === 'st') return Math.min.apply(null, JK.map(function (j) { return rank(val(it, JN[j].st)); })); return ''; };
     return out.sort(function (a, b) { var x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * d; });
   }
 
@@ -6360,9 +6360,9 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var tot = vis.length, pages = Math.max(1, Math.ceil(tot / S.per));
     if (S.page > pages) S.page = pages;
     var COLS = [
-      { k: 'nm', t: 'Mitra', w: '24%' }, { k: 'pic', t: 'Diwakilkan', w: '16%' }, { k: 'kon', t: 'Kontak', w: '21%' },
-      { k: 'st', t: 'Dokumen', w: '17%' },
-      { k: 'rm', t: 'Remark', w: '12%' }, { k: 'kel', t: 'Kelompok', w: '10%' }
+      { k: 'nm', t: 'Mitra', w: '25%' }, { k: 'kon', t: 'Kontak', w: '20%' }, { k: 'gd', t: 'Gudang', w: '20%' },
+      { k: 'st', t: 'Dokumen', w: '19%' },
+      { k: 'rm', t: 'Remark', w: '16%' }
     ];
     var th = '<th class="ck" style="width:38px"><input type="checkbox" id="pj-all" title="Pilih semua"></th>';
     COLS.forEach(function (c) { th += '<th data-k="' + c.k + '" style="width:' + c.w + '">' + E(c.t) + ' <i class="pj-so' + (S.sort.k === c.k ? ' on' : '') + '">' + (S.sort.k === c.k ? (S.sort.d > 0 ? '↑' : '↓') : '⇅') + '</i></th>'; });
@@ -6370,16 +6370,16 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     $id('pj-thead').innerHTML = th;
     $id('pj-all').onchange = function () { var on = this.checked; visible().forEach(function (it) { if (on) S.sel[val(it, C.NOID)] = 1; else delete S.sel[val(it, C.NOID)]; }); render(); };
     $id('pj-thead').querySelectorAll('th[data-k]').forEach(function (t) { t.onclick = function () { var kk = t.getAttribute('data-k'); S.sort = { k: kk, d: S.sort.k === kk ? -S.sort.d : 1 }; S.page = 1; render(); }; });
+    var rm2 = function (a, b) { var r = function (lab, v) { return '<div class="pj-l2" style="margin:0" title="' + E(lab + ': ' + v) + '"><b style="color:var(--pj-ink);font-weight:700">' + lab + '</b> ' + (v ? E(v) : '<span class="pj-mutet">-</span>') + '</div>'; }; return r('Sans', a) + '<div style="height:3px"></div>' + r('IJE', b); };
     var two = function (a, b, cls) { return '<div class="pj-l1" title="' + E(a) + '">' + (a ? E(a) : '<span class="pj-mutet">-</span>') + '</div><div class="pj-l2 ' + (cls || '') + '" title="' + E(b) + '">' + E(b) + '</div>'; };
     vis.slice((S.page - 1) * S.per, S.page * S.per).forEach(function (it) {
       var id = val(it, C.NOID), k = kel(it), sd = val(it, C.ST_DATA);
       h += '<tr class="r" data-id="' + E(id) + '"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" data-sel="' + E(id) + '"' + (S.sel[id] ? ' checked' : '') + '></td>' +
         '<td><div class="pj-name pj-l1" title="' + E(val(it, C.NAMA)) + '">' + E(val(it, C.NAMA)) + '</div><div class="pj-l2" title="' + E(val(it, C.DIREKSI)) + '">' + E(val(it, C.DIREKSI)) + '</div></td>' +
-        '<td>' + two(val(it, C.PIC), val(it, C.JAB)) + '</td>' +
         '<td>' + two(val(it, C.KONTAK), val(it, C.EMAIL)) + '</td>' +
+        '<td>' + two(val(it, C.GUDANG), val(it, C.KOTA)) + '</td>' +
         '<td><div class="pj-srow">' + JK.map(function (j) { var d = JN[j], st = val(it, d.st), cl = COLOR[st] || (st ? ['#e0f2fe', '#075985'] : ['rgba(148,163,184,.18)', '#64748b']), lk = val(it, d.atc), kind = linkKind(lk), lab = { SPK_MS: 'SPK', PKS_MS: 'PKS', PKS_PJ: 'PJ' }[j], tip = d.label + ': ' + (st || 'Belum dibuat') + (kind ? ' (klik untuk buka dokumen)' : ''); return kind ? '<a class="pj-dp" href="' + E(lk) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</a>' : '<span class="pj-dp" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</span>'; }).join('') + '</div></td>' +
-        '<td>' + two(val(it, C.RM_SANS), val(it, C.RM_LEGAL)) + '</td>' +
-        '<td>' + (k ? k.split(', ').map(function (x) { return '<span class="pj-chip" style="background:' + (x === 'Tier 1' ? 'rgba(14,165,233,.15);color:#0369a1' : 'rgba(139,92,246,.15);color:#6d28d9') + ';margin:0 4px 2px 0">' + E(x) + '</span>'; }).join('') : '<span class="pj-mutet">-</span>') + '</td>' +
+        '<td>' + rm2(val(it, C.RM_SANS), val(it, C.RM_LEGAL)) + '</td>' +
         '<td onclick="event.stopPropagation()"><button class="pj-ic" data-edit="' + E(id) + '" title="Buka detail" aria-label="Buka detail"><i class="fa-solid fa-pen"></i></button></td></tr>';
     });
     $id('pj-badge').textContent = tot + ' Baris';
