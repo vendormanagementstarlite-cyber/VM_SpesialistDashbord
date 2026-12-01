@@ -6234,6 +6234,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 .pj-nx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;font-size:12px}.pj-nx+.pj-nx{border-top:1px dashed var(--pj-line)}.pj-nx>b{min-width:62px}.pj-nx .t{flex:1 1 160px;min-width:0;color:var(--pj-mute)}
 .pj-nx.ok .t{color:var(--pj-ok);font-weight:700}
 @media(max-width:820px){.pj-dg{grid-template-columns:1fr}}
+.pj-fb{margin-top:14px;border:1px solid #f0c27a;border-radius:14px;padding:8px 12px;background:rgba(245,158,11,.08)}.pj-fb h5{margin:4px 0 4px;font-size:12px;font-weight:800}.pj-fb div.l{font-size:12px;padding:4px 0;white-space:pre-wrap;word-break:break-word}.pj-fb div.l+div.l{border-top:1px dashed var(--pj-line)}.pj-fb .rv{color:#b45309;font-weight:700}.pj-fb .sj{color:var(--pj-ok);font-weight:700}
 @media(max-width:640px){.pj-kv{grid-template-columns:1fr}.pj-kv span{margin-top:4px}.pj-drawer{padding:14px}}
 @media (prefers-reduced-motion:reduce){.pj-drawer,.pj-modal{animation:none}}
 </style>
@@ -6399,7 +6400,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
         '<td>' + two(val(it, C.KONTAK), val(it, C.EMAIL)) + '</td>' +
         '<td>' + two(val(it, C.GUDANG), val(it, C.KOTA)) + '</td>' +
         '<td><div class="pj-srow">' + JK.map(function (j) { var d = JN[j], st = val(it, d.st), cl = COLOR[st] || (st ? ['#e0f2fe', '#075985'] : ['rgba(148,163,184,.18)', '#64748b']), lk = val(it, d.atc), kind = linkKind(lk), lab = { SPK_MS: 'SPK', PKS_MS: 'PKS', PKS_PJ: 'PJ' }[j], tip = d.label + ': ' + (st || 'Belum dibuat') + (kind ? ' (klik untuk buka dokumen)' : ''); return kind ? '<a class="pj-dp" href="' + E(lk) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</a>' : '<span class="pj-dp" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</span>'; }).join('') + '</div></td>' +
-        '<td>' + rm2(val(it, C.RM_SANS), val(it, C.RM_LEGAL)) + '</td>' +
+        '<td>' + rm2(lastLn(val(it, C.RM_SANS)), val(it, C.RM_LEGAL)) + '</td>' +
         '<td onclick="event.stopPropagation()"><button class="pj-ic" data-edit="' + E(id) + '" title="Buka detail" aria-label="Buka detail"><i class="fa-solid fa-pen"></i></button></td></tr>';
     });
     $id('pj-badge').textContent = tot + ' Baris';
@@ -6481,6 +6482,12 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     });
     return h + '</div></div>';
   }
+  function lastLn(v) { var l = String(v || '').split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean); return l.length ? l[l.length - 1] : ''; }
+  function fbBox(it) {
+    var l = String(val(it, C.RM_SANS) || '').split(/\n/).filter(function (x) { return /Feedback mitra \(/.test(x); }).slice(-3);
+    if (!l.length) return '';
+    return '<div class="pj-fb"><h5>Feedback mitra</h5>' + l.reverse().map(function (x) { var rv = /Perlu revisi/.test(x); return '<div class="l"><span class="' + (rv ? 'rv' : 'sj') + '">' + (rv ? '! ' : '✓ ') + '</span>' + E(x) + '</div>'; }).join('') + '</div>';
+  }
   function nextBox(it) {
     var h = '<div class="pj-next"><h5>Langkah berikutnya</h5>';
     JK.forEach(function (j) {
@@ -6497,7 +6504,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var it = byId(id); if (!it) return;
     var kv = function (a, b) { return '<span>' + a + '</span><b>' + (b ? E(b) : '<i class="pj-mutet">-</i>') + '</b>'; };
     var wakil = val(it, C.PIC), k = kel(it), em = emailsOf(it).join(', ');
-    var h = hdr(E(val(it, C.NAMA)), k ? E(k) : '') + stageMap(it) + nextBox(it) + '<div class="pj-dg"><div class="pj-dc">' +
+    var h = hdr(E(val(it, C.NAMA)), k ? E(k) : '') + stageMap(it) + fbBox(it) + nextBox(it) + '<div class="pj-dg"><div class="pj-dc">' +
       '<div class="pj-sec"><h5>Identitas</h5><div class="pj-kv">' + kv('Direksi', val(it, C.DIREKSI)) + kv('Kontak', val(it, C.KONTAK)) + kv('Email kirim', em || '(tidak ada di Info Perseroan)') + kv('Email di sheet', val(it, C.EMAIL)) + kv('Alamat', val(it, C.ALAMAT)) + '</div></div>' +
       '<div class="pj-sec"><h5>Penandatangan</h5><div class="pj-kv">' + (wakil ? kv('Diwakilkan', wakil) + kv('Jabatan', val(it, C.JAB)) : kv('Nama', val(it, C.DIREKSI)) + kv('Jabatan', 'Direktur')) + '</div></div>' +
       '<div class="pj-sec"><h5>Data mitra <span class="pj-chip" style="margin-left:6px;background:var(--pj-bg2)">' + E(val(it, C.ST_DATA) || 'Belum Diminta') + '</span></h5><div class="pj-kv">' + kv('Pemilik rekening', val(it, C.PEMILIK)) + kv('No rekening', val(it, C.NOREK)) + kv('Bank / cabang', [val(it, C.BANK), val(it, C.CABANG)].filter(Boolean).join(' · ')) + kv('Alamat gudang', val(it, C.GUDANG)) + kv('Kota gudang', val(it, C.KOTA)) + kv('Diminta', val(it, C.TGL_MINTA)) + kv('Diisi mitra', val(it, C.TGL_ISI)) + '</div>' +
