@@ -46,18 +46,18 @@ textarea{min-height:110px;resize:vertical}
 (function () {
   'use strict';
   var API = "https://script.google.com/macros/s/AKfycby9hJGo8rN0atk6OguUTA4v4Eq2skh1j3ic-jm1U6Rf-AE_JlHgW9MzPZCrlXHSpW-Y/exec";
-  var q = new URLSearchParams(location.search), F = q.get('f') === 'fb' ? 'fb' : 'data', T = q.get('t') || '';
+  var q = new URLSearchParams(location.search), F = q.get('f') === 'fb' ? 'fb' : (q.get('f') === 'all' ? 'all' : 'data'), T = q.get('t') || '';
   var app = document.getElementById('app');
   var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  function call(action, body) {
-    return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, f: F, t: T }, body || {})) })
+  function call(action, body, f, t) {
+    return fetch(API, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, f: f || F, t: t || T }, body || {})) })
       .then(function (r) { return r.text(); }).then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error('Server sedang sibuk. Coba lagi sebentar.'); } if (!j.ok) throw new Error(j.error || 'Permintaan gagal'); return j; });
   }
   function fail(m) { app.innerHTML = '<h1>Formulir tidak dapat dibuka</h1><div class="msg bad">' + E(m) + '</div>'; }
   function doneView(title, text) { app.innerHTML = '<div class="done"><div class="ic">✓</div><h1>' + E(title) + '</h1><p class="sub">' + E(text) + '</p></div>'; }
   if (!/^[a-f0-9]{32}$/.test(T)) return fail('Tautan tidak lengkap. Buka kembali tautan dari email Vendor Management.');
 
-  call('pj.pub.get').then(function (d) { (F === 'fb' ? feedbackForm : dataForm)(d); }).catch(function (e) { fail(e.message); });
+  call('pj.pub.get').then(function (d) { (F === 'fb' ? feedbackForm : F === 'all' ? allForm : dataForm)(d); }).catch(function (e) { fail(e.message); });
 
   function field(id, label, value, req, ph, mode) {
     return '<div class="f"><label for="' + id + '">' + label + (req ? ' <i>*</i>' : '') + '</label><input type="text" id="' + id + '" value="' + E(value) + '"' + (ph ? ' placeholder="' + E(ph) + '"' : '') + (mode ? ' inputmode="' + mode + '"' : '') + ' autocomplete="off"></div>';
@@ -87,6 +87,52 @@ textarea{min-height:110px;resize:vertical}
       err.hidden = true; var b = document.getElementById('go'); b.disabled = true; b.textContent = 'Mengirim…';
       call('pj.pub.submit', { data: data }).then(function () { doneView('Terima kasih', 'Data ' + d.mitra + ' sudah kami terima. Anda dapat membuka tautan yang sama untuk memperbaiki data selama formulir masih dibuka.'); })
         .catch(function (e) { err.hidden = false; err.textContent = e.message; b.disabled = false; b.textContent = 'Kirim data'; });
+    };
+  }
+  /* satu tautan: tanggapan draft + konfirmasi data, satu tombol kirim */
+  function allForm(d) {
+    var fb = d.fb || {}, x = d.data || {}, bukaFb = !fb.closed, bukaData = !!d.tokData;
+    if (!bukaFb && !bukaData) return doneView('Formulir sudah ditutup', 'Proses dokumen untuk ' + d.mitra + ' sudah berlanjut atau tautan telah kedaluwarsa. Hubungi Vendor Management bila ada perubahan.');
+    var h = '<h1>Tanggapan Draft &amp; Konfirmasi Data</h1><p class="sub">Mohon tinjau draft ' + E(fb.jenis || 'dokumen') + ' yang kami kirim melalui email, sampaikan tanggapan, dan periksa data perusahaan Anda. Cukup satu kali kirim.</p><span class="mitra">' + E(d.mitra) + '</span><form id="frm" novalidate>';
+    if (bukaFb) {
+      h += (fb.sudah ? '<div class="msg ok">Tanggapan sebelumnya: ' + (fb.sudah === 'setuju' ? 'Setuju' : 'Perlu revisi') + '. Anda dapat mengirim ulang.</div>' : '') +
+        '<fieldset><legend>1. Tanggapan draft ' + E(fb.jenis) + '</legend><div class="opts"><label class="opt' + (fb.sudah === 'setuju' ? ' on' : '') + '"><input type="radio" name="kep" value="setuju"' + (fb.sudah === 'setuju' ? ' checked' : '') + '> Setuju tanpa perubahan</label><label class="opt' + (fb.sudah === 'revisi' ? ' on' : '') + '"><input type="radio" name="kep" value="revisi"' + (fb.sudah === 'revisi' ? ' checked' : '') + '> Perlu revisi</label></div>' +
+        '<div class="f"><label for="cat">Catatan <span id="req" style="color:var(--bad)"' + (fb.sudah === 'revisi' ? '' : ' hidden') + '>* wajib bila perlu revisi</span></label><textarea id="cat" placeholder="Pasal / bagian yang perlu diubah">' + E(fb.catatan) + '</textarea></div></fieldset>';
+    }
+    if (bukaData) {
+      h += '<fieldset><legend>' + (bukaFb ? '2. ' : '') + 'Data perusahaan (sesuai catatan kami)</legend><p class="sub" style="margin:0">Direksi: <b>' + E(d.direksi || '-') + '</b><br>Alamat: ' + E((d.info || {}).alamat || '-') + '<br>Kontak: ' + E((d.info || {}).kontak || '-') + ' · ' + E((d.info || {}).email || '-') + '<br><i>Bila ada yang tidak sesuai, mohon balas email yang kami kirim.</i></p></fieldset>' +
+        (d.sudahData ? '<div class="msg ok">Data sudah pernah dikirim (' + E(d.sudahData) + '). Anda dapat memperbaikinya lalu kirim ulang.</div>' : '') +
+        '<fieldset><legend>Rekening pembayaran</legend>' + field('pemilik', 'Nama pemilik rekening', x.pemilik, 1, 'sesuai buku tabungan') +
+        '<div class="grid">' + field('norek', 'Nomor rekening', x.norek, 1, 'angka saja', 'numeric') + field('bank', 'Nama bank', x.bank, 1, 'mis. BRI, Mandiri') + '</div>' + field('cabang', 'Cabang', x.cabang, 1) + '</fieldset>' +
+        '<fieldset><legend>Gudang</legend><div class="f"><label for="gudang">Alamat gudang <i>*</i></label><textarea id="gudang" style="min-height:80px">' + E(x.gudang) + '</textarea></div>' + field('kota', 'Kota gudang', x.kota, 1) + '</fieldset>' +
+        '<fieldset><legend>Penandatangan dokumen</legend><div class="opts"><label class="opt' + (!x.wakil ? ' on' : '') + '"><input type="radio" name="wakil" value="0"' + (!x.wakil ? ' checked' : '') + '> Direksi: ' + E(d.direksi || '-') + '</label><label class="opt' + (x.wakil ? ' on' : '') + '"><input type="radio" name="wakil" value="1"' + (x.wakil ? ' checked' : '') + '> Diwakilkan</label></div>' +
+        '<div id="wk"' + (x.wakil ? '' : ' hidden') + '><div class="grid">' + field('nama_wakil', 'Nama wakil', x.nama_wakil, 1) + field('jabatan_wakil', 'Jabatan wakil', x.jabatan_wakil, 1) + '</div></div></fieldset>';
+    } else h += '<p class="note">Tautan konfirmasi data tidak aktif. Hubungi Vendor Management bila data perusahaan perlu diperbarui.</p>';
+    app.innerHTML = h + '<div id="err" class="msg bad" hidden></div><button class="btn" type="submit" id="go">Kirim</button></form>';
+    var sync = function () { app.querySelectorAll('.opt').forEach(function (o) { o.classList.toggle('on', o.querySelector('input').checked); }); var w = app.querySelector('input[name=wakil]:checked'); if (document.getElementById('wk')) document.getElementById('wk').hidden = !(w && w.value === '1'); var k = app.querySelector('input[name=kep]:checked'); if (document.getElementById('req')) document.getElementById('req').hidden = !(k && k.value === 'revisi'); };
+    app.querySelectorAll('input[type=radio]').forEach(function (r) { r.onchange = sync; });
+    var sentData = false, sentFb = false;
+    document.getElementById('frm').onsubmit = function (ev) {
+      ev.preventDefault();
+      var err = document.getElementById('err'), g = function (i) { return document.getElementById(i).value.trim(); }, miss = [], data = null, kep = null, cat = '';
+      if (bukaFb) {
+        var k = app.querySelector('input[name=kep]:checked'); cat = g('cat');
+        if (!k) miss.push('Pilih Setuju atau Perlu revisi'); else if (k.value === 'revisi' && !cat) miss.push('Catatan revisi'); else kep = k.value;
+      }
+      if (bukaData) {
+        var w = app.querySelector('input[name=wakil]:checked').value === '1';
+        data = { pemilik: g('pemilik'), norek: g('norek'), bank: g('bank'), cabang: g('cabang'), gudang: g('gudang'), kota: g('kota'), wakil: w, nama_wakil: w ? g('nama_wakil') : '', jabatan_wakil: w ? g('jabatan_wakil') : '' };
+        [['pemilik', 'Nama pemilik rekening'], ['norek', 'Nomor rekening'], ['bank', 'Nama bank'], ['cabang', 'Cabang'], ['gudang', 'Alamat gudang'], ['kota', 'Kota gudang']].forEach(function (x) { if (!data[x[0]]) miss.push(x[1]); });
+        if (w) { if (!data.nama_wakil) miss.push('Nama wakil'); if (!data.jabatan_wakil) miss.push('Jabatan wakil'); }
+      }
+      if (miss.length) { err.hidden = false; err.textContent = 'Mohon lengkapi: ' + miss.join(', '); return; }
+      if (data && !/^[0-9][0-9 -]*$/.test(data.norek)) { err.hidden = false; err.textContent = 'Nomor rekening hanya boleh angka dan tanda hubung.'; return; }
+      err.hidden = true; var b = document.getElementById('go'); b.disabled = true; b.textContent = 'Mengirim…';
+      var p = Promise.resolve();
+      if (bukaData && !sentData) p = p.then(function () { return call('pj.pub.submit', { data: data }, 'data', d.tokData); }).then(function () { sentData = true; });
+      if (bukaFb && !sentFb) p = p.then(function () { return call('pj.pub.submit', { keputusan: kep, catatan: cat }, 'fb', T); }).then(function () { sentFb = true; });
+      p.then(function () { doneView('Terima kasih', 'Tanggapan dan data ' + d.mitra + ' sudah kami terima dan akan segera ditindaklanjuti. Anda dapat membuka tautan yang sama untuk memperbaikinya selama formulir masih dibuka.'); })
+        .catch(function (e) { err.hidden = false; err.textContent = (sentData && !sentFb ? 'Data sudah tersimpan, tetapi tanggapan belum terkirim: ' : '') + e.message; b.disabled = false; b.textContent = 'Kirim'; });
     };
   }
   function feedbackForm(d) {
