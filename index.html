@@ -6221,6 +6221,19 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 .pj-spin{width:18px;height:18px;border:2.5px solid var(--pj-line);border-top-color:var(--pj-acc2);border-radius:50%;animation:pjSpin .8s linear infinite}@keyframes pjSpin{to{transform:rotate(360deg)}}
 .pj-prog{height:6px;border-radius:99px;background:var(--pj-bg2);overflow:hidden;margin-top:10px}.pj-prog i{display:block;height:100%;width:0;background:var(--pj-acc2);transition:width .3s}
 .pj-prev{border:1px solid var(--pj-line);border-radius:12px;padding:10px;margin-top:8px;font-size:12px;white-space:pre-wrap}
+.pj-wide{width:min(1060px,100%)}
+.pj-dg{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.pj-dc{min-width:0}
+.pj-mapw{overflow-x:auto;padding-bottom:4px}.pj-map{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:14px;min-width:600px}
+.pj-st{text-align:center;font-size:10px;color:var(--pj-mute);position:relative;min-width:0}
+.pj-st i{display:flex;width:22px;height:22px;border-radius:50%;margin:0 auto 4px;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:800;background:var(--pj-bg2);border:2px solid var(--pj-line);position:relative;z-index:1}
+.pj-st:not(:last-child)::after{content:"";position:absolute;top:10px;left:calc(50% + 13px);right:calc(-50% + 13px);height:2px;background:var(--pj-line)}
+.pj-st.done{color:var(--pj-ok)}.pj-st.done i{background:var(--pj-ok);border-color:var(--pj-ok);color:#fff}.pj-st.done::after{background:var(--pj-ok)}
+.pj-st.cur{color:var(--pj-ink);font-weight:700}.pj-st.cur i{background:var(--pj-acc);border-color:var(--pj-acc);color:#fff;box-shadow:0 0 0 4px rgba(8,145,178,.22)}
+.pj-st .tg{display:flex;flex-direction:column;gap:2px;margin-top:3px;align-items:center}.pj-st .tg em{font-style:normal;font-size:9px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--pj-acc);color:#fff;white-space:nowrap}.pj-st .tg em.no{background:transparent;color:var(--pj-mute);border:1px dashed var(--pj-mute)}
+.pj-next{margin-top:14px;border:1px solid var(--pj-acc2);border-radius:14px;padding:6px 12px;background:var(--pj-bg2)}.pj-next h5{margin:6px 0 2px;font-size:12px;font-weight:800}
+.pj-nx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;font-size:12px}.pj-nx+.pj-nx{border-top:1px dashed var(--pj-line)}.pj-nx>b{min-width:62px}.pj-nx .t{flex:1 1 160px;min-width:0;color:var(--pj-mute)}
+.pj-nx.ok .t{color:var(--pj-ok);font-weight:700}
+@media(max-width:820px){.pj-dg{grid-template-columns:1fr}}
 @media(max-width:640px){.pj-kv{grid-template-columns:1fr}.pj-kv span{margin-top:4px}.pj-drawer{padding:14px}}
 @media (prefers-reduced-motion:reduce){.pj-drawer,.pj-modal{animation:none}}
 </style>
@@ -6278,7 +6291,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       '<div class="glass-panel rounded-2xl p-4"><div class="pj-ctl">' +
       '<div class="pj-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" class="field w-full" id="pj-q" placeholder="Cari nama mitra..."></div>' +
       '<select class="field" id="pj-f-all"><option value="">Semua Filter</option></select>' +
-      '<select class="field" id="pj-f-st"><option value="">Semua Status</option><option value="__empty">(kosong)</option>' + ST.map(function (s) { return '<option>' + E(s) + '</option>'; }).join('') + '</select>' +
+      '<select class="field" id="pj-f-st"><option value="">Semua Status</option><option value="__aksi">Perlu tindakan Anda</option><option value="__empty">(kosong)</option>' + ST.map(function (s) { return '<option>' + E(s) + '</option>'; }).join('') + '</select>' +
       '<span class="pj-badge" id="pj-badge">0 Baris</span></div></div>' +
       '<div class="glass-panel rounded-2xl overflow-hidden"><div id="pj-bulk" class="pj-bulk" hidden></div>' +
       '<div class="pj-tablewrap"><table class="pj-table"><thead><tr id="pj-thead"></tr></thead><tbody id="pj-tbody"><tr><td colspan="40"><div class="pj-load"><span class="pj-spin"></span> Memuat data…</div></td></tr></tbody></table></div>' +
@@ -6333,7 +6346,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var out = S.items.filter(function (it) {
       if (q && (val(it, C.NAMA) + ' ' + val(it, C.NOID)).toLowerCase().indexOf(q) < 0) return false;
       var ks = f.jenis ? [f.jenis] : JK;
-      if (f.st) { if (!ks.some(function (k) { var s = val(it, JN[k].st); return f.st === '__empty' ? !s : s === f.st; })) return false; }
+      if (f.st === '__aksi') { if (!needAct(it)) return false; } else if (f.st) { if (!ks.some(function (k) { var s = val(it, JN[k].st); return f.st === '__empty' ? !s : s === f.st; })) return false; }
       if (f.sd && val(it, C.ST_DATA) !== f.sd) return false;
       if (f.kel && !kelMatch(it, f.kel)) return false;
       if (f.link === 'full' && !ks.every(function (k) { return val(it, JN[k].atc); })) return false;
@@ -6442,17 +6455,54 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = $id('pj-ov'); if (o && !o.dataset.busy) closeOv(); } });
   function hdr(t, sub) { return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 class="pj-title" style="font-size:16px">' + t + '</h3>' + (sub ? '<p class="pj-sub">' + sub + '</p>' : '') + '</div><button class="pj-x" data-close aria-label="Tutup">&times;</button></div>'; }
 
+  /* ---------- alur tahapan ---------- */
+  var STG = ['Draft', 'Review', 'Ke mitra', 'Feedback', 'Ke Admin', 'No. rilis', 'TTD IJE', 'TTD mitra', 'Selesai'];
+  var NX = {
+    0: { t: 'Belum dibuat', a: 'gen', b: 'Generate', need: 1 },
+    1: { t: 'Draft dibuat, siap direview', a: 'up', b: 'Upload hasil review', need: 1 },
+    2: { t: 'Hasil review siap dikirim', a: 'draft', b: 'Kirim draft ke mitra', need: 1 },
+    3: { t: 'Menunggu feedback mitra' },
+    4: { t: 'Mitra sudah memberi feedback', a: 'admin', b: 'Kirim ke Admin', a2: 'gen', b2: 'Generate ulang', need: 1 },
+    5: { t: 'Menunggu nomor dari Admin' },
+    6: { t: 'Nomor rilis, lanjut tanda tangan IJE', a: 'up', b: 'Upload dokumen TTD IJE', need: 1 },
+    7: { t: 'Sudah TTD IJE, kirim ke mitra', a: 'sign', b: 'Kirim untuk tanda tangan', need: 1 },
+    8: { t: 'Menunggu TTD mitra', a: 'up', b: 'Upload dokumen final' },
+    9: { t: 'Selesai' }
+  };
+  function needAct(it) { return JK.some(function (j) { return NX[rank(val(it, JN[j].st))].need; }); }
+  function stageMap(it) {
+    var rk = {}, min = 9;
+    JK.forEach(function (j) { rk[j] = rank(val(it, JN[j].st)); min = Math.min(min, Math.max(rk[j], 1)); });
+    var h = '<div class="pj-mapw"><div class="pj-map">';
+    STG.forEach(function (n, i) {
+      var s = i + 1, at = JK.filter(function (j) { return Math.max(rk[j], 1) === s; });
+      var cls = s < min ? 'done' : (at.length ? 'cur' : '');
+      h += '<div class="pj-st ' + cls + '"><i>' + (s < min ? '✓' : s) + '</i>' + n + '<div class="tg">' + at.map(function (j) { return '<em class="' + (rk[j] === 0 ? 'no' : '') + '">' + JN[j].label.split(' ')[0] + (j === 'PKS_PJ' ? ' PJ' : j === 'PKS_MS' ? ' MS' : '') + '</em>'; }).join('') + '</div></div>';
+    });
+    return h + '</div></div>';
+  }
+  function nextBox(it) {
+    var h = '<div class="pj-next"><h5>Langkah berikutnya</h5>';
+    JK.forEach(function (j) {
+      var r = rank(val(it, JN[j].st)), x = NX[r];
+      h += '<div class="pj-nx' + (r === 9 ? ' ok' : '') + '"><b>' + JN[j].label + '</b><span class="t">' + (r === 9 ? '✓ ' : '') + x.t + '</span>' +
+        (x.a ? '<button class="pj-btn' + (x.need ? ' pri' : '') + '" data-nx="' + x.a + '|' + j + '">' + x.b + '</button>' : '') +
+        (x.a2 ? '<button class="pj-btn" data-nx="' + x.a2 + '|' + j + '">' + x.b2 + '</button>' : '') + '</div>';
+    });
+    return h + '</div>';
+  }
+
   /* ---------- detail ---------- */
   function openDetail(id) {
     var it = byId(id); if (!it) return;
     var kv = function (a, b) { return '<span>' + a + '</span><b>' + (b ? E(b) : '<i class="pj-mutet">-</i>') + '</b>'; };
     var wakil = val(it, C.PIC), k = kel(it), em = emailsOf(it).join(', ');
-    var h = hdr(E(val(it, C.NAMA)), k ? E(k) : '') +
+    var h = hdr(E(val(it, C.NAMA)), k ? E(k) : '') + stageMap(it) + nextBox(it) + '<div class="pj-dg"><div class="pj-dc">' +
       '<div class="pj-sec"><h5>Identitas</h5><div class="pj-kv">' + kv('Direksi', val(it, C.DIREKSI)) + kv('Kontak', val(it, C.KONTAK)) + kv('Email kirim', em || '(tidak ada di Info Perseroan)') + kv('Email di sheet', val(it, C.EMAIL)) + kv('Alamat', val(it, C.ALAMAT)) + '</div></div>' +
       '<div class="pj-sec"><h5>Penandatangan</h5><div class="pj-kv">' + (wakil ? kv('Diwakilkan', wakil) + kv('Jabatan', val(it, C.JAB)) : kv('Nama', val(it, C.DIREKSI)) + kv('Jabatan', 'Direktur')) + '</div></div>' +
       '<div class="pj-sec"><h5>Data mitra <span class="pj-chip" style="margin-left:6px;background:var(--pj-bg2)">' + E(val(it, C.ST_DATA) || 'Belum Diminta') + '</span></h5><div class="pj-kv">' + kv('Pemilik rekening', val(it, C.PEMILIK)) + kv('No rekening', val(it, C.NOREK)) + kv('Bank / cabang', [val(it, C.BANK), val(it, C.CABANG)].filter(Boolean).join(' · ')) + kv('Alamat gudang', val(it, C.GUDANG)) + kv('Kota gudang', val(it, C.KOTA)) + kv('Diminta', val(it, C.TGL_MINTA)) + kv('Diisi mitra', val(it, C.TGL_ISI)) + '</div>' +
       '<div class="pj-row"><button class="pj-btn" id="pj-d-req"><i class="fa-solid fa-envelope-open-text"></i> Kirim permintaan data</button>' + (val(it, C.TOKEN) ? '<button class="pj-btn danger" id="pj-d-close">Tutup formulir</button>' : '') + '</div></div>' +
-      '<div class="pj-sec"><h5>Dokumen</h5>' + JK.map(function (j) {
+      '</div><div class="pj-dc">' + '<div class="pj-sec"><h5>Dokumen</h5>' + JK.map(function (j) {
         var J = JN[j], s = val(it, J.st);
         return '<div class="pj-docbox"><div class="top"><b>' + J.label + '</b><select class="pj-sel" data-st="' + J.st + '"><option value="">(kosong)</option>' + ST.map(function (x) { return '<option' + (x === s ? ' selected' : '') + '>' + E(x) + '</option>'; }).join('') + (s && ST.indexOf(s) < 0 ? '<option selected>' + E(s) + '</option>' : '') + '</select></div>' +
           '<div class="pj-kv" style="margin-top:6px">' + kv('Nomor', val(it, J.no)) + kv('Tanggal', val(it, J.tgl)) + '</div>' +
@@ -6460,8 +6510,9 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
           '<button class="pj-btn" data-gen="' + j + '"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate</button><button class="pj-btn" data-up="' + j + '"><i class="fa-solid fa-upload"></i> Upload</button><button class="pj-btn" data-mail="' + j + '"><i class="fa-solid fa-paper-plane"></i> Email</button></div></div>';
       }).join('') + '<div class="pj-row"><a class="pj-btn" href="' + ROOT_FOLDER + '" target="_blank" rel="noopener"><i class="fa-solid fa-folder-open"></i> Buka folder Acrobatic Law</a><button class="pj-btn" id="pj-d-log"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat</button></div></div>' +
       '<div class="pj-sec"><h5>Remark</h5><div class="pj-field"><label>Remark SANS (M)</label><textarea class="pj-ta" id="pj-d-m">' + E(val(it, C.RM_SANS)) + '</textarea></div><div class="pj-field"><label>Remark Legal IJE (N)</label><textarea class="pj-ta" id="pj-d-n">' + E(val(it, C.RM_LEGAL)) + '</textarea></div>' +
-      '<div class="pj-row"><button class="pj-btn pri" id="pj-d-save"><i class="fa-solid fa-floppy-disk"></i> Simpan perubahan</button><span class="pj-sub">Status dropdown dan remark langsung tersimpan ke sheet.</span></div></div>';
-    var ov = overlay(h, true);
+      '<div class="pj-row"><button class="pj-btn pri" id="pj-d-save"><i class="fa-solid fa-floppy-disk"></i> Simpan perubahan</button><span class="pj-sub">Status dropdown dan remark langsung tersimpan ke sheet.</span></div></div></div></div>';
+    var ov = overlay(h, false); ov.firstChild.classList.add('pj-wide');
+    ov.querySelectorAll('[data-nx]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-nx').split('|'), a = p[0], j = p[1]; if (a === 'gen') openGen([id], j); else if (a === 'up') openUpload(id, j); else openMail([id], a, j); }; });
     $id('pj-d-req').onclick = function () { openMail([id], 'data'); };
     if ($id('pj-d-close')) $id('pj-d-close').onclick = function () {
       this.disabled = true; api('pj.data.close', { id: id }).then(function () { var x = byId(id); if (x) x.v[C.TOKEN - 1] = ''; toast('Formulir data ditutup', 'success'); openDetail(id); render(); }).catch(function (e) { toast(e.message, 'error'); });
