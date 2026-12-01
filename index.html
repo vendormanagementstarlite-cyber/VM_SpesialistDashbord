@@ -6268,7 +6268,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var ref = $id('view-perseroan'); if (!ref) return;
     var sec = document.createElement('section');
     sec.id = 'view-perjanjian'; sec.className = 'tab-view space-y-5 hidden';
-    sec.innerHTML = '<div id="pj-toolbar" class="pj-tb"><button class="btn btn-ghost" id="pj-reload" title="Sync: ambil data terbaru dari sheet Acrobatic Law" aria-label="Sync"><i class="fa-solid fa-rotate"></i></button><button class="btn btn-ghost" id="pj-logbtn" title="Log: riwayat perubahan, email, dan generate" aria-label="Log"><i class="fa-solid fa-clock-rotate-left"></i></button><button class="btn btn-ghost" id="pj-cfgbtn" title="Pengaturan" aria-label="Pengaturan"><i class="fa-solid fa-gear"></i></button></div>' +
+    sec.innerHTML = '<div id="pj-toolbar" class="pj-tb"><button class="btn btn-ghost" id="pj-addbtn" title="Tambah mitra baru" aria-label="Tambah mitra"><i class="fa-solid fa-plus"></i></button><button class="btn btn-ghost" id="pj-reload" title="Sync: ambil data terbaru dari sheet Acrobatic Law" aria-label="Sync"><i class="fa-solid fa-rotate"></i></button><button class="btn btn-ghost" id="pj-logbtn" title="Log: riwayat perubahan, email, dan generate" aria-label="Log"><i class="fa-solid fa-clock-rotate-left"></i></button><button class="btn btn-ghost" id="pj-cfgbtn" title="Pengaturan" aria-label="Pengaturan"><i class="fa-solid fa-gear"></i></button></div>' +
       '<div class="glass-panel rounded-2xl p-4"><div class="pj-ctl">' +
       '<div class="pj-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" class="field w-full" id="pj-q" placeholder="Cari nama mitra..."></div>' +
       '<select class="field" id="pj-f-all"><option value="">Semua Filter</option></select>' +
@@ -6280,6 +6280,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     ref.parentNode.insertBefore(sec, ref.nextSibling);
     $id('pj-reload').onclick = function () { load(true); };
     $id('pj-cfgbtn').onclick = openCfg;
+    $id('pj-addbtn').onclick = openAdd;
     $id('pj-logbtn').onclick = function () { openLog(''); };
     $id('pj-q').oninput = function () { S.f.q = this.value; render(); };
     $id('pj-f-st').onchange = function () { S.f.st = this.value; S.f.quick = ''; S.page = 1; render(); };
@@ -6553,6 +6554,29 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   }
 
   /* ---------- generate ---------- */
+  /* ---------- tambah mitra ---------- */
+  function openAdd() {
+    var F = [['nama', 'Nama perusahaan *', 'PT ...'], ['direksi', 'Nama direksi', 'mis. Budi Santoso'], ['kontak', 'Kontak (telepon)', '08...'], ['email', 'Email (pisahkan dengan ;)', 'nama@perusahaan.com'], ['alamat', 'Alamat perusahaan', ''], ['gudang', 'Alamat gudang (opsional)', 'bisa diisi mitra lewat formulir'], ['kota', 'Kota gudang (opsional)', '']];
+    var h = hdr('<i class="fa-solid fa-plus"></i> Tambah mitra', 'Ditulis sebagai baris baru di sheet Acrobatic Law') +
+      F.map(function (f) { return '<div class="pj-field"><label>' + f[1] + '</label><input class="pj-in" id="pj-a-' + f[0] + '" placeholder="' + f[2] + '" autocomplete="off"></div>'; }).join('') +
+      '<p class="pj-sub" id="pj-a-err" style="color:var(--pj-bad);margin-top:8px" hidden></p>' +
+      '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-a-go"><i class="fa-solid fa-check"></i> Simpan</button></div>';
+    var ov = overlay(h, false);
+    $id('pj-a-nama').focus();
+    $id('pj-a-go').onclick = function () {
+      var b = this, d = {}, er = $id('pj-a-err');
+      F.forEach(function (f) { d[f[0]] = $id('pj-a-' + f[0]).value.trim(); });
+      if (!d.nama) { er.textContent = 'Nama perusahaan wajib diisi.'; er.hidden = false; return; }
+      er.hidden = true; b.disabled = true; ov.dataset.busy = '1';
+      api('pj.add', d, 60000).then(function (r) {
+        ov.dataset.busy = ''; closeOv();
+        S.items.push({ row: r.row, v: r.v, emails: r.emails || [] }); fillAll(); render();
+        var bd = $id('sidebar-perjanjian-badge'); if (bd) bd.textContent = S.items.length;
+        toast('Mitra ditambahkan: ' + d.nama, 'success');
+      }).catch(function (e) { ov.dataset.busy = ''; b.disabled = false; er.textContent = e.message; er.hidden = false; });
+    };
+  }
+
   function openGen(ids, jenis) {
     var st = { sel: jenis ? [jenis] : JK.slice(), fmt: 'DOC' };
     var h = hdr('<i class="fa-solid fa-wand-magic-sparkles"></i> Generate dokumen', ids.length === 1 ? E(val(byId(ids[0]), C.NAMA)) : ids.length + ' mitra') +
