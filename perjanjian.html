@@ -64,7 +64,8 @@ textarea{min-height:110px;resize:vertical}
   }
   function dataForm(d) {
     var x = d.data || {};
-    app.innerHTML = '<h1>Pengisian Data Mitra</h1><p class="sub">Mohon lengkapi data berikut untuk penyusunan dokumen kerja sama (SPK MS, PKS MS, PKS PJ).</p><span class="mitra">' + E(d.mitra) + '</span>' +
+    app.innerHTML = '<h1>Konfirmasi Data Mitra</h1><p class="sub">Mohon periksa data berikut dan lengkapi yang masih kosong untuk dokumen kerja sama (SPK MS, PKS MS, PKS PJ).</p><span class="mitra">' + E(d.mitra) + '</span>' +
+      '<fieldset><legend>Data perusahaan (sesuai catatan kami)</legend><p class="sub" style="margin:0">Direksi: <b>' + E(d.direksi || '-') + '</b><br>Alamat: ' + E((d.info || {}).alamat || '-') + '<br>Kontak: ' + E((d.info || {}).kontak || '-') + ' · ' + E((d.info || {}).email || '-') + '<br><i>Bila ada yang tidak sesuai, mohon balas email yang kami kirim.</i></p></fieldset>' +
       (d.sudah ? '<div class="msg ok">Data sudah pernah dikirim (' + E(d.sudah) + '). Anda dapat memperbaikinya lalu kirim ulang.</div>' : '') +
       '<form id="frm" novalidate><fieldset><legend>Rekening pembayaran</legend>' + field('pemilik', 'Nama pemilik rekening', x.pemilik, 1, 'sesuai buku tabungan') +
       '<div class="grid">' + field('norek', 'Nomor rekening', x.norek, 1, 'angka saja', 'numeric') + field('bank', 'Nama bank', x.bank, 1, 'mis. BRI, Mandiri') + '</div>' + field('cabang', 'Cabang', x.cabang, 1) + '</fieldset>' +
