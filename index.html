@@ -6123,8 +6123,9 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     loading = true;
     PS_CF.call('ps.tier', {}).then(function (r) {
       tier = {}; ((r && r.items) || []).forEach(function (x) { if (x && x.tier) tier[x.source_row] = String(x.tier); });
-    }, function () { tier = {}; }).then(function () { loading = false; try { applyPerseroanFilters(false); } catch (e) { } });
+    }, function () { tier = {}; }).then(function () { loading = false; try { applyPerseroanFilters(false); } catch (e) { } try { if (window.pjOnKel) window.pjOnKel(); } catch (e) { } });
   }
+  window.kelLoad = load;
   try {
     var rp = renderPerseroanPage;
     renderPerseroanPage = window.renderPerseroanPage = function () { load(); return rp.apply(this, arguments); };
@@ -6132,5 +6133,540 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   try { var f = psAllFill; if (typeof f === 'function') f(); } catch (e) { }
 })();
 </script>
+<style id="pj-css">
+#view-perjanjian,.pj-ov{--pj-bg:#fff;--pj-bg2:#f6f8fb;--pj-line:#e3e8ef;--pj-ink:#0f172a;--pj-mute:#64748b;--pj-acc:#0e7490;--pj-acc2:#0891b2;--pj-ok:#047857;--pj-bad:#b42318}
+.dark #view-perjanjian,.dark .pj-ov{--pj-bg:#0f172a;--pj-bg2:#111c33;--pj-line:#1e293b;--pj-ink:#e2e8f0;--pj-mute:#94a3b8;--pj-acc:#22d3ee;--pj-acc2:#06b6d4;--pj-ok:#34d399;--pj-bad:#f87171}
+#view-perjanjian{color:var(--pj-ink)}
+.pj-card{background:var(--pj-bg);border:1px solid var(--pj-line);border-radius:18px;padding:16px}
+.pj-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.pj-title{font-size:18px;font-weight:800;margin:0}.pj-sub{font-size:12px;color:var(--pj-mute);margin:2px 0 0}
+.pj-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--pj-line);background:var(--pj-bg);color:var(--pj-ink);border-radius:12px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.pj-btn:hover{border-color:var(--pj-acc2)}.pj-btn:disabled{opacity:.45;cursor:not-allowed}
+.pj-btn.pri{background:var(--pj-acc2);border-color:var(--pj-acc2);color:#fff}.pj-btn.danger{color:var(--pj-bad)}
+.pj-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.pj-kpi h4{margin:0;font-size:12px;color:var(--pj-mute);font-weight:700}.pj-kpi b{font-size:26px;font-weight:800;display:block;margin-top:2px}
+.pj-kpi small{font-size:11px;color:var(--pj-mute)}
+.pj-tools{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--pj-bg2);margin-top:10px}.pj-bar i{display:block;height:100%}
+.pj-legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:10.5px;color:var(--pj-mute)}.pj-legend span{display:inline-flex;align-items:center;gap:4px}.pj-legend em{width:8px;height:8px;border-radius:3px;display:inline-block}
+.pj-kpi.click{cursor:pointer}.pj-kpi.click:hover{border-color:var(--pj-acc2)}
+.pj-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pj-in,.pj-sel,.pj-ta{border:1px solid var(--pj-line);background:var(--pj-bg);color:var(--pj-ink);border-radius:10px;padding:7px 10px;font-size:12px;font-family:inherit;max-width:100%}
+.pj-in.search{min-width:200px;flex:1 1 220px}.pj-ta{width:100%;min-height:90px;resize:vertical}
+.pj-tablewrap{overflow-x:auto;border:1px solid var(--pj-line);border-radius:14px;margin-top:12px}
+.pj-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.pj-table td.nm,.pj-table th.nm{position:sticky;left:34px;z-index:1;background:var(--pj-bg);box-shadow:1px 0 0 var(--pj-line)}.pj-table th.nm{background:var(--pj-bg2);z-index:2}
+.pj-table td.ck,.pj-table th.ck{position:sticky;left:0;z-index:1;background:var(--pj-bg)}.pj-table th.ck{background:var(--pj-bg2);z-index:2}
+.pj-table tr.r:hover td.nm,.pj-table tr.r:hover td.ck{background:var(--pj-bg2)}
+.pj-table td.tx{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.pj-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--pj-mute)}.pj-pager .pg{display:inline-flex;gap:6px;align-items:center}
+.pj-badge{padding:3px 11px;border-radius:999px;background:rgba(14,165,233,.15);color:#0369a1;font-size:10px;font-weight:700;font-family:"JetBrains Mono",monospace;white-space:nowrap}.dark .pj-badge{background:var(--pj-bg2);color:var(--pj-acc)}
+.pj-tb{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.pj-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pj-search{position:relative;flex:1 1 240px;min-width:200px}.pj-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:12px;pointer-events:none}.pj-search input{padding-left:34px}
+.pj-ctl .field{min-width:150px}.pj-ctl .pj-search .field{min-width:0}
+.dark #view-perjanjian .pj-table td.nm,.dark #view-perjanjian .pj-table td.ck{background:#0d1428}.dark #view-perjanjian .pj-table tr.r:hover td.nm,.dark #view-perjanjian .pj-table tr.r:hover td.ck{background:var(--pj-bg2)}
+@media (max-width:520px){.pj-ctl .field{min-width:0;flex:1 1 44%}.pj-ctl .pj-search{flex-basis:100%}.pj-badge{margin-left:0}}
+.pj-badge{margin-left:auto;padding:5px 12px}
+#view-perjanjian .pj-tablewrap{border:0;border-radius:0;margin-top:0}
+#view-perjanjian .pj-table th{padding:12px 14px;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;font-weight:800;color:var(--pj-mute);background:var(--pj-bg2);border-bottom:1px solid var(--pj-line)}
+#view-perjanjian .pj-table td{padding:11px 14px;border-bottom:1px solid var(--pj-line);font-size:12px;color:var(--pj-ink)}
+#view-perjanjian .pj-table tbody tr:last-child td{border-bottom:0}
+#view-perjanjian .pj-table th.ck,#view-perjanjian .pj-table td.ck{padding-left:16px;padding-right:6px;width:38px}
+#view-perjanjian .pj-table th.nm,#view-perjanjian .pj-table td.nm{min-width:230px}
+#view-perjanjian .pj-table input[type=checkbox]{width:15px;height:15px;accent-color:var(--pj-acc);cursor:pointer}
+#view-perjanjian .pj-table tr.r:hover td{background:var(--pj-bg2)}
+#view-perjanjian .pj-name{font-weight:700;font-size:12.5px}
+#view-perjanjian .pj-table{white-space:normal;table-layout:auto}#view-perjanjian .pj-table th{white-space:normal;line-height:1.3}#view-perjanjian .pj-table td.tx{max-width:190px;white-space:normal;overflow-wrap:anywhere}#view-perjanjian .pj-table td .pj-chip{white-space:nowrap}#view-perjanjian .pj-tablewrap{overflow-x:auto}
+#view-perjanjian .pj-table th.nm,#view-perjanjian .pj-table td.nm{min-width:0;position:static;box-shadow:none}#view-perjanjian .pj-table th,#view-perjanjian .pj-table td{padding-left:10px;padding-right:10px}
+#view-perjanjian .pj-table{table-layout:fixed;white-space:normal}
+#view-perjanjian .pj-table td{overflow:hidden;vertical-align:middle}
+#view-perjanjian .pj-l1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+#view-perjanjian .pj-l2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--pj-mute);margin-top:2px}
+#view-perjanjian .pj-l2.mono,#view-perjanjian .pj-id{font-family:"JetBrains Mono",monospace;color:var(--pj-acc)}
+#view-perjanjian .pj-name.pj-l1{font-weight:800;font-size:12.5px}
+@media (max-width:1000px){#view-perjanjian .pj-table{min-width:920px}}
+#view-perjanjian .pj-srow{display:flex;gap:6px;flex-wrap:wrap}#view-perjanjian .pj-dp{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.02em;text-decoration:none;border:1px solid rgba(0,0,0,.06)}#view-perjanjian a.pj-dp:hover{filter:brightness(.95)}#view-perjanjian .pj-sb{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:0}#view-perjanjian .pj-sl{font-size:10px;font-weight:800;color:var(--pj-mute);letter-spacing:.03em;display:flex;gap:5px;align-items:center}
+#view-perjanjian .pj-so{font-style:normal;opacity:.45;font-size:10px;margin-left:2px}#view-perjanjian .pj-so.on{opacity:1;color:var(--pj-acc)}
+#view-perjanjian .pj-table th{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pj-ic{width:30px;height:30px;border-radius:9px;border:0;background:rgba(14,116,144,.12);color:var(--pj-acc);cursor:pointer;font-size:11px}.pj-ic:hover{background:rgba(14,116,144,.22)}
+
+.pj-pager{padding:12px 16px;margin-top:0;border-top:1px solid var(--pj-line)}
+#view-perjanjian .pj-bulk{margin:0;border-radius:0;border-width:0 0 1px 0}
+
+.pj-table th{position:sticky;top:0;background:var(--pj-bg2);text-align:left;padding:9px 10px;font-size:11px;color:var(--pj-mute);font-weight:700;border-bottom:1px solid var(--pj-line);cursor:pointer;white-space:nowrap}
+.pj-table td{padding:9px 10px;border-bottom:1px solid var(--pj-line);vertical-align:middle}
+.pj-table tr.r:hover td{background:var(--pj-bg2);cursor:pointer}
+.pj-name{font-weight:800}.pj-id{font-size:10px;color:var(--pj-mute);font-family:"JetBrains Mono",monospace}
+.pj-chip{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.pj-doc{display:flex;align-items:center;gap:6px}.pj-doc a{color:var(--pj-acc);font-size:12px}
+.pj-mutet{color:var(--pj-mute)}
+.pj-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--pj-bg2);border:1px dashed var(--pj-acc2)}
+.pj-bulk[hidden],#view-perjanjian [hidden],.pj-ov [hidden]{display:none!important}
+.pj-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:80;display:flex;justify-content:flex-end}
+.pj-drawer{width:min(560px,100%);height:100%;background:var(--pj-bg);color:var(--pj-ink);overflow-y:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:-10px 0 30px rgba(0,0,0,.15);animation:pjIn .22s ease}
+.pj-ov.center{justify-content:center;align-items:flex-start;padding:5vh 12px;overflow-y:auto}
+.pj-modal{width:min(640px,100%);background:var(--pj-bg);color:var(--pj-ink);border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:pjUp .2s ease}
+@keyframes pjIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}@keyframes pjUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.pj-sec{border-top:1px solid var(--pj-line);padding-top:12px;margin-top:12px}.pj-sec h5{margin:0 0 8px;font-size:12px;font-weight:800}
+.pj-kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:12px}.pj-kv span{color:var(--pj-mute)}.pj-kv b{font-weight:600;word-break:break-word}
+.pj-docbox{border:1px solid var(--pj-line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.pj-docbox .top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pj-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.pj-x{border:0;background:transparent;color:var(--pj-mute);font-size:18px;cursor:pointer;padding:4px 8px}
+.pj-field{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:12px}.pj-field label{font-weight:700;color:var(--pj-mute);font-size:11px}
+.pj-opts{display:flex;flex-wrap:wrap;gap:6px}.pj-opt{border:1px solid var(--pj-line);border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;user-select:none}.pj-opt.on{background:var(--pj-acc2);border-color:var(--pj-acc2);color:#fff}
+.pj-log{max-height:260px;overflow:auto;border:1px solid var(--pj-line);border-radius:12px;padding:8px 10px;font-size:11.5px;margin-top:10px;background:var(--pj-bg2)}
+.pj-log div{padding:3px 0;border-bottom:1px dashed var(--pj-line)}.pj-log .ok{color:var(--pj-ok)}.pj-log .er{color:var(--pj-bad)}
+.pj-load{display:flex;align-items:center;gap:10px;justify-content:center;padding:40px 10px;color:var(--pj-mute);font-size:13px}
+.pj-spin{width:18px;height:18px;border:2.5px solid var(--pj-line);border-top-color:var(--pj-acc2);border-radius:50%;animation:pjSpin .8s linear infinite}@keyframes pjSpin{to{transform:rotate(360deg)}}
+.pj-prog{height:6px;border-radius:99px;background:var(--pj-bg2);overflow:hidden;margin-top:10px}.pj-prog i{display:block;height:100%;width:0;background:var(--pj-acc2);transition:width .3s}
+.pj-prev{border:1px solid var(--pj-line);border-radius:12px;padding:10px;margin-top:8px;font-size:12px;white-space:pre-wrap}
+@media(max-width:640px){.pj-kv{grid-template-columns:1fr}.pj-kv span{margin-top:4px}.pj-drawer{padding:14px}}
+@media (prefers-reduced-motion:reduce){.pj-drawer,.pj-modal{animation:none}}
+</style>
+<script>
+/* ===== Menu Perjanjian (sheet Acrobatic Law) — hanya Akun Utama ===== */
+(function () {
+  'use strict';
+  var $id = function (i) { return document.getElementById(i); };
+  var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var toast = function (m, t, d) { try { showToast(m, t || 'info', d); } catch (e) { } };
+  var ST = ['Draft Dibuat', 'Review Draft', 'Done Email To Mitra', 'Feedback Mitra', 'Done Email To Admin', 'NO PKS Rilis', 'Done Sign IJE', 'Email To Mitra & Sign', 'Done'];
+  var COLOR = { 'Draft Dibuat': ['#fde2e2', '#b42318'], 'Review Draft': ['#fdf0c4', '#8a5a00'], 'Done Email To Mitra': ['#dcf5dc', '#166534'], 'Feedback Mitra': ['#d8ebfb', '#1d4f86'], 'Done Email To Admin': ['#e5e7eb', '#374151'], 'NO PKS Rilis': ['#ede4fb', '#5b21b6'], 'Done Sign IJE': ['#1e3a8a', '#ffffff'], 'Email To Mitra & Sign': ['#dcf5dc', '#166534'], 'Done': ['#166534', '#ffffff'] };
+  var JN = { SPK_MS: { label: 'SPK MS', st: 11, atc: 15, tgl: 20, no: 23 }, PKS_MS: { label: 'PKS MS', st: 10, atc: 16, tgl: 21, no: 24 }, PKS_PJ: { label: 'PKS PJ', st: 12, atc: 17, tgl: 22, no: 25 } };
+  var JK = ['SPK_MS', 'PKS_MS', 'PKS_PJ'];
+  var C = { NAMA: 1, DIREKSI: 2, KONTAK: 3, EMAIL: 4, ALAMAT: 5, PEMILIK: 6, NOREK: 7, BANK: 8, CABANG: 9, RM_SANS: 13, RM_LEGAL: 14, PIC: 18, JAB: 19, GUDANG: 26, KOTA: 27, NOID: 28, ST_DATA: 29, TGL_MINTA: 30, TGL_ISI: 31, TOKEN: 32 };
+  var KIND = { data: 'Permintaan data', draft: 'Kirim draft ke mitra', admin: 'Serah ke admin', sign: 'Kirim untuk tanda tangan', custom: 'Email bebas' };
+  var ROOT_FOLDER = 'https://drive.google.com/drive/folders/1vJu2toTDvc6-ReOtxPgd-RP_ckBUw6dp';
+  var S = { items: [], cfg: null, loaded: false, loading: false, sel: {}, f: { q: '', jenis: '', st: '', sd: '', kel: '', link: '', pic: '', quick: '' }, sort: { k: 'nm', d: 1 }, quota: null, headers: [], page: 1, per: 50 };
+
+  function isMain() { try { return !!currentUser && currentUser.role === 'owner' && /hasanudin/i.test(String(currentUser.username || '') + ' ' + String(currentUser.name || '')); } catch (e) { return false; } }
+  function val(it, c) { return String(it.v[c - 1] == null ? '' : it.v[c - 1]).trim(); }
+  function rank(s) { return ST.indexOf(String(s || '').trim()) + 1; }
+  function chip(s) { s = String(s || '').trim(); if (!s) return '<span class="pj-chip" style="background:var(--pj-bg2);color:var(--pj-mute)">Belum dibuat</span>'; var c = COLOR[s] || ['#e0f2fe', '#075985']; return '<span class="pj-chip" style="background:' + c[0] + ';color:' + c[1] + '">' + E(s) + '</span>'; }
+  function linkKind(v) { v = String(v || ''); if (/\/document\/d\/|\/file\/d\/|\/spreadsheets\/d\//.test(v)) return 'file'; if (/\/drive\/folders\//.test(v)) return 'folder'; return v ? 'other' : ''; }
+  function linkIc(v) { var k = linkKind(v); if (!k) return '<span class="pj-mutet" title="Belum ada link">–</span>'; return '<a href="' + E(v) + '" target="_blank" rel="noopener" title="' + (k === 'folder' ? 'Buka folder' : 'Buka dokumen') + '" onclick="event.stopPropagation()"><i class="fa-solid ' + (k === 'folder' ? 'fa-folder-open' : 'fa-file-lines') + '"></i></a>'; }
+  function api(a, b, t) { return apiPost(a, b || {}, t); }
+
+  /* ---------- kelompok dari Info Perseroan ---------- */
+  var normCo = function (v) { return String(v || '').toUpperCase().replace(/\b(PT|CV|TBK|UD|PD|KOPERASI)\b\.?/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim(); };
+  var persIdx = null, persN = -1;
+  function persOf(nama) {
+    try {
+      var list = (typeof STATE !== 'undefined' && STATE.perseroan) || [];
+      if (!persIdx || persN !== list.length) { persIdx = {}; persN = list.length; list.forEach(function (p) { [p.nama, p.short].forEach(function (n) { var k = normCo(n); if (k && !persIdx[k]) persIdx[k] = p; }); }); }
+      return persIdx[normCo(nama)] || null;
+    } catch (e) { return null; }
+  }
+  function kel(it) { var p = persOf(val(it, C.NAMA)); if (!p || typeof window.kelText !== 'function') return ''; return window.kelText(p); }
+  function kelMatch(it, f) { if (!f) return true; var p = persOf(val(it, C.NAMA)); if (!p || typeof window.kelMatch !== 'function') return f === 'none'; return window.kelMatch(p, f); }
+  window.pjOnKel = function () { if (S.loaded && !$id('view-perjanjian').classList.contains('hidden')) render(); };
+
+  /* ---------- kerangka halaman ---------- */
+  function mount() {
+    if ($id('view-perjanjian')) return;
+    var ref = $id('view-perseroan'); if (!ref) return;
+    var sec = document.createElement('section');
+    sec.id = 'view-perjanjian'; sec.className = 'tab-view space-y-5 hidden';
+    sec.innerHTML = '<div id="pj-toolbar" class="pj-tb"><button class="btn btn-ghost" id="pj-reload" title="Sync: ambil data terbaru dari sheet Acrobatic Law" aria-label="Sync"><i class="fa-solid fa-rotate"></i></button><button class="btn btn-ghost" id="pj-logbtn" title="Log: riwayat perubahan, email, dan generate" aria-label="Log"><i class="fa-solid fa-clock-rotate-left"></i></button><button class="btn btn-ghost" id="pj-cfgbtn" title="Pengaturan" aria-label="Pengaturan"><i class="fa-solid fa-gear"></i></button></div>' +
+      '<div class="glass-panel rounded-2xl p-4"><div class="pj-ctl">' +
+      '<div class="pj-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" class="field w-full" id="pj-q" placeholder="Cari nama mitra..."></div>' +
+      '<select class="field" id="pj-f-all"><option value="">Semua Filter</option></select>' +
+      '<select class="field" id="pj-f-st"><option value="">Semua Status</option><option value="__empty">(kosong)</option>' + ST.map(function (s) { return '<option>' + E(s) + '</option>'; }).join('') + '</select>' +
+      '<span class="pj-badge" id="pj-badge">0 Baris</span></div></div>' +
+      '<div class="glass-panel rounded-2xl overflow-hidden"><div id="pj-bulk" class="pj-bulk" hidden></div>' +
+      '<div class="pj-tablewrap"><table class="pj-table"><thead><tr id="pj-thead"></tr></thead><tbody id="pj-tbody"><tr><td colspan="40"><div class="pj-load"><span class="pj-spin"></span> Memuat data…</div></td></tr></tbody></table></div>' +
+      '<div class="pj-pager"><span id="pj-count"></span><span class="pg" id="pj-pager"></span></div></div>';
+    ref.parentNode.insertBefore(sec, ref.nextSibling);
+    $id('pj-reload').onclick = function () { load(true); };
+    $id('pj-cfgbtn').onclick = openCfg;
+    $id('pj-logbtn').onclick = function () { openLog(''); };
+    $id('pj-q').oninput = function () { S.f.q = this.value; render(); };
+    $id('pj-f-st').onchange = function () { S.f.st = this.value; S.f.quick = ''; S.page = 1; render(); };
+    $id('pj-f-all').onchange = function () { var v = this.value, i = v.indexOf(':'); S.f.jenis = S.f.sd = S.f.kel = S.f.link = S.f.pic = ''; if (v) S.f[v.slice(0, i)] = v.slice(i + 1); S.f.quick = ''; S.page = 1; render(); };
+    fillAll();
+  }
+  function mountNav() {
+    if ($id('nav-perjanjian')) return;
+    var ref = $id('nav-perseroan'); if (!ref) return;
+    var b = document.createElement('button');
+    b.id = 'nav-perjanjian'; b.title = 'Perjanjian'; b.className = ref.className + ' hidden';
+    b.setAttribute('onclick', "switchTab('perjanjian')");
+    b.innerHTML = '<div class="flex items-center gap-3"><i class="fa-solid fa-file-contract text-sm shrink-0 group-hover:scale-110 transition-transform"></i><span class="sidebar-text">Perjanjian</span></div><span id="sidebar-perjanjian-badge" class="sidebar-text text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 dark:bg-slate-800 text-cyan-700 dark:text-cyan-400">0</span>';
+    ref.parentNode.insertBefore(b, ref.nextSibling);
+  }
+  function syncNav() { var b = $id('nav-perjanjian'); if (b) b.classList.toggle('hidden', !isMain()); }
+
+  /* ---------- data ---------- */
+  function load(force) {
+    if (S.loading) return;
+    if (S.loaded && !force) { render(); return; }
+    S.loading = true;
+    if (!S.loaded) $id('pj-tbody').innerHTML = '<tr><td colspan="7"><div class="pj-load"><span class="pj-spin"></span> Memuat data dari sheet Acrobatic Law…</div></td></tr>';
+    var btn = $id('pj-reload'); if (btn) { btn.disabled = true; btn.innerHTML = '<span class="pj-spin" style="width:12px;height:12px;border-width:2px"></span>'; }
+    try { if (typeof window.kelLoad === 'function') window.kelLoad(); } catch (e) { }
+    api('pj.list', {}, 120000).then(function (r) {
+      S.items = r.items || []; S.headers = r.headers || S.headers; S.cfg = r.cfg; S.quota = r.quota; S.loaded = true; S.at = r.at;
+      var pics = {}; S.items.forEach(function (it) { var p = val(it, C.PIC); if (p) pics[p] = 1; });
+      S.pics = Object.keys(pics).sort(); fillAll();
+      var bd = $id('sidebar-perjanjian-badge'); if (bd) bd.textContent = S.items.length;
+      render();
+      if (force) toast('Data perjanjian diperbarui', 'success');
+    }).catch(function (e) {
+      if (!S.loaded) $id('pj-tbody').innerHTML = '<tr><td colspan="7"><div class="pj-load" style="color:var(--pj-bad)"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(e.message) + '</div></td></tr>';
+      toast('Gagal memuat Perjanjian: ' + e.message, 'error', 7000);
+    }).then(function () { S.loading = false; if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-rotate"></i>'; } });
+  }
+  function byId(id) { return S.items.filter(function (x) { return val(x, C.NOID) === id; })[0]; }
+  function putV(id, v) { var it = byId(id); if (it && v) { it.v = v; it.v[C.TOKEN - 1] = it.v[C.TOKEN - 1] ? '1' : ''; } }
+
+  function needAction(it) { return JK.some(function (k) { return val(it, JN[k].st) !== 'Done'; }); }
+  function visible() {
+    var f = S.f, q = f.q.trim().toLowerCase();
+    var out = S.items.filter(function (it) {
+      if (q && (val(it, C.NAMA) + ' ' + val(it, C.NOID)).toLowerCase().indexOf(q) < 0) return false;
+      var ks = f.jenis ? [f.jenis] : JK;
+      if (f.st) { if (!ks.some(function (k) { var s = val(it, JN[k].st); return f.st === '__empty' ? !s : s === f.st; })) return false; }
+      if (f.sd && val(it, C.ST_DATA) !== f.sd) return false;
+      if (f.kel && !kelMatch(it, f.kel)) return false;
+      if (f.link === 'full' && !ks.every(function (k) { return val(it, JN[k].atc); })) return false;
+      if (f.link === 'miss' && !ks.some(function (k) { return !val(it, JN[k].atc); })) return false;
+      if (f.pic && val(it, C.PIC) !== f.pic) return false;
+      if (f.quick === 'todo' && !needAction(it)) return false;
+      if (f.quick === 'data' && val(it, C.ST_DATA) === 'Lengkap') return false;
+      return true;
+    });
+    var k = S.sort.k, d = S.sort.d;
+    var key = function (it) { if (k === 'kel') return kel(it); if (k === 'nm') return val(it, C.NAMA).toLowerCase(); if (k === 'pic') return val(it, C.DIREKSI).toLowerCase(); if (k === 'kon') return val(it, C.KONTAK); if (k === 'sd') return val(it, C.ST_DATA); if (k === 'rm') return val(it, C.RM_SANS).toLowerCase(); if (k === 'st') return Math.min.apply(null, JK.map(function (j) { return rank(val(it, JN[j].st)); })); return ''; };
+    return out.sort(function (a, b) { var x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * d; });
+  }
+
+  /* ---------- render ---------- */
+  function fillAll() {
+    var el = $id('pj-f-all'); if (!el) return;
+    var cur = S.f.jenis ? 'jenis:' + S.f.jenis : S.f.sd ? 'sd:' + S.f.sd : S.f.kel ? 'kel:' + S.f.kel : S.f.link ? 'link:' + S.f.link : S.f.pic ? 'pic:' + S.f.pic : '';
+    var g = function (t, a) { return '<optgroup label="' + t + '">' + a.map(function (x) { return '<option value="' + E(x[0]) + '">' + E(x[1]) + '</option>'; }).join('') + '</optgroup>'; };
+    el.innerHTML = '<option value="">Semua Filter</option>' +
+      g('Dokumen', [['jenis:SPK_MS', 'SPK MS'], ['jenis:PKS_MS', 'PKS MS'], ['jenis:PKS_PJ', 'PKS PJ']]) +
+      g('Status Data Mitra', [['sd:Belum Diminta', 'Belum Diminta'], ['sd:Diminta', 'Diminta'], ['sd:Lengkap', 'Lengkap']]) +
+      g('Kelompok', [['kel:inner', 'Inner City'], ['kel:t1', 'Tier 1'], ['kel:both', 'Inner City + Tier 1'], ['kel:none', 'Di luar keduanya']]) +
+      g('Link', [['link:full', 'Link lengkap'], ['link:miss', 'Link belum ada']]) +
+      ((S.pics || []).length ? g('PIC', S.pics.map(function (p) { return ['pic:' + p, p]; })) : '');
+    el.value = cur;
+  }
+  function render() {
+    if (!$id('view-perjanjian')) return;
+    renderKpis(); var vis = visible(), h = '';
+    var tot = vis.length, pages = Math.max(1, Math.ceil(tot / S.per));
+    if (S.page > pages) S.page = pages;
+    var COLS = [
+      { k: 'nm', t: 'Mitra', w: '24%' }, { k: 'pic', t: 'Diwakilkan', w: '16%' }, { k: 'kon', t: 'Kontak', w: '21%' },
+      { k: 'st', t: 'Dokumen', w: '17%' },
+      { k: 'rm', t: 'Remark', w: '12%' }, { k: 'kel', t: 'Kelompok', w: '10%' }
+    ];
+    var th = '<th class="ck" style="width:38px"><input type="checkbox" id="pj-all" title="Pilih semua"></th>';
+    COLS.forEach(function (c) { th += '<th data-k="' + c.k + '" style="width:' + c.w + '">' + E(c.t) + ' <i class="pj-so' + (S.sort.k === c.k ? ' on' : '') + '">' + (S.sort.k === c.k ? (S.sort.d > 0 ? '↑' : '↓') : '⇅') + '</i></th>'; });
+    th += '<th style="width:44px"></th>';
+    $id('pj-thead').innerHTML = th;
+    $id('pj-all').onchange = function () { var on = this.checked; visible().forEach(function (it) { if (on) S.sel[val(it, C.NOID)] = 1; else delete S.sel[val(it, C.NOID)]; }); render(); };
+    $id('pj-thead').querySelectorAll('th[data-k]').forEach(function (t) { t.onclick = function () { var kk = t.getAttribute('data-k'); S.sort = { k: kk, d: S.sort.k === kk ? -S.sort.d : 1 }; S.page = 1; render(); }; });
+    var two = function (a, b, cls) { return '<div class="pj-l1" title="' + E(a) + '">' + (a ? E(a) : '<span class="pj-mutet">-</span>') + '</div><div class="pj-l2 ' + (cls || '') + '" title="' + E(b) + '">' + E(b) + '</div>'; };
+    vis.slice((S.page - 1) * S.per, S.page * S.per).forEach(function (it) {
+      var id = val(it, C.NOID), k = kel(it), sd = val(it, C.ST_DATA);
+      h += '<tr class="r" data-id="' + E(id) + '"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" data-sel="' + E(id) + '"' + (S.sel[id] ? ' checked' : '') + '></td>' +
+        '<td><div class="pj-name pj-l1" title="' + E(val(it, C.NAMA)) + '">' + E(val(it, C.NAMA)) + '</div><div class="pj-l2" title="' + E(val(it, C.DIREKSI)) + '">' + E(val(it, C.DIREKSI)) + '</div></td>' +
+        '<td>' + two(val(it, C.PIC), val(it, C.JAB)) + '</td>' +
+        '<td>' + two(val(it, C.KONTAK), val(it, C.EMAIL)) + '</td>' +
+        '<td><div class="pj-srow">' + JK.map(function (j) { var d = JN[j], st = val(it, d.st), cl = COLOR[st] || (st ? ['#e0f2fe', '#075985'] : ['rgba(148,163,184,.18)', '#64748b']), lk = val(it, d.atc), kind = linkKind(lk), lab = { SPK_MS: 'SPK', PKS_MS: 'PKS', PKS_PJ: 'PJ' }[j], tip = d.label + ': ' + (st || 'Belum dibuat') + (kind ? ' (klik untuk buka dokumen)' : ''); return kind ? '<a class="pj-dp" href="' + E(lk) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</a>' : '<span class="pj-dp" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</span>'; }).join('') + '</div></td>' +
+        '<td>' + two(val(it, C.RM_SANS), val(it, C.RM_LEGAL)) + '</td>' +
+        '<td>' + (k ? k.split(', ').map(function (x) { return '<span class="pj-chip" style="background:' + (x === 'Tier 1' ? 'rgba(14,165,233,.15);color:#0369a1' : 'rgba(139,92,246,.15);color:#6d28d9') + ';margin:0 4px 2px 0">' + E(x) + '</span>'; }).join('') : '<span class="pj-mutet">-</span>') + '</td>' +
+        '<td onclick="event.stopPropagation()"><button class="pj-ic" data-edit="' + E(id) + '" title="Buka detail" aria-label="Buka detail"><i class="fa-solid fa-pen"></i></button></td></tr>';
+    });
+    $id('pj-badge').textContent = tot + ' Baris';
+    $id('pj-pager').innerHTML = pages > 1 ? '<button class="pj-btn" id="pj-pg-p"' + (S.page <= 1 ? ' disabled' : '') + '>‹</button><span>Hal ' + S.page + ' / ' + pages + '</span><button class="pj-btn" id="pj-pg-n"' + (S.page >= pages ? ' disabled' : '') + '>›</button>' : '';
+    if ($id('pj-pg-p')) { $id('pj-pg-p').onclick = function () { S.page--; render(); }; $id('pj-pg-n').onclick = function () { S.page++; render(); }; }
+    $id('pj-tbody').innerHTML = h || '<tr><td colspan="40"><div class="pj-load">Tidak ada mitra yang cocok dengan filter.</div></td></tr>';
+    $id('pj-tbody').querySelectorAll('[data-edit]').forEach(function (b) { b.onclick = function () { openDetail(b.getAttribute('data-edit')); }; });
+    $id('pj-tbody').querySelectorAll('tr.r').forEach(function (tr) { tr.onclick = function () { openDetail(tr.getAttribute('data-id')); }; });
+    $id('pj-tbody').querySelectorAll('[data-sel]').forEach(function (cb) { cb.onchange = function () { var id = cb.getAttribute('data-sel'); if (cb.checked) S.sel[id] = 1; else delete S.sel[id]; renderBulk(); }; });
+    var n = Object.keys(S.sel).length;
+    $id('pj-all').checked = vis.length > 0 && vis.every(function (it) { return S.sel[val(it, C.NOID)]; });
+    $id('pj-count').textContent = (S.page - 1) * S.per + Math.min(vis.length ? 1 : 0, 1) + '–' + Math.min(S.page * S.per, vis.length) + ' dari ' + vis.length + ' mitra' + (S.quota != null ? ' · sisa kuota email hari ini: ' + S.quota : '') + (S.at ? ' · dimuat ' + new Date(S.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '');
+    renderBulk(n);
+  }
+  function renderKpis() {
+    var tot = S.items.length || 1, h = '';
+    JK.forEach(function (k) {
+      var cnt = {}, done = 0; S.items.forEach(function (it) { var s = val(it, JN[k].st) || '(kosong)'; cnt[s] = (cnt[s] || 0) + 1; if (s === 'Done') done++; });
+      var bar = ['(kosong)'].concat(ST).map(function (s) { if (!cnt[s]) return ''; var c = s === '(kosong)' ? 'var(--pj-line)' : COLOR[s][0] === '#ffffff' ? COLOR[s][1] : (s === 'Done' || s === 'Done Sign IJE') ? COLOR[s][0] : COLOR[s][1]; return '<i title="' + E(s) + ': ' + cnt[s] + '" style="width:' + (cnt[s] / tot * 100) + '%;background:' + c + '"></i>'; }).join('');
+      var leg = ['(kosong)'].concat(ST).filter(function (s) { return cnt[s]; }).map(function (s) { var c = s === '(kosong)' ? 'var(--pj-line)' : (s === 'Done' || s === 'Done Sign IJE') ? COLOR[s][0] : COLOR[s][1]; return '<span><em style="background:' + c + '"></em>' + E(s) + ' ' + cnt[s] + '</span>'; }).join('');
+      h += '<div class="pj-card pj-kpi"><h4>' + JN[k].label + '</h4><b>' + Math.round(done / tot * 100) + '% <small>Done (' + done + '/' + S.items.length + ')</small></b><div class="pj-tools">' + bar + '</div><div class="pj-legend">' + leg + '</div></div>';
+    });
+    var todo = S.items.filter(needAction).length, dat = S.items.filter(function (it) { return val(it, C.ST_DATA) !== 'Lengkap'; }).length;
+    h += '<div class="pj-card pj-kpi click" data-q="todo"><h4>Perlu tindak lanjut</h4><b>' + todo + '</b><small>mitra dengan dokumen belum Done' + (S.f.quick === 'todo' ? ' · filter aktif' : '') + '</small></div>';
+    h += '<div class="pj-card pj-kpi click" data-q="data"><h4>Data mitra belum lengkap</h4><b>' + dat + '</b><small>rekening / gudang belum diisi' + (S.f.quick === 'data' ? ' · filter aktif' : '') + '</small></div>';
+  }
+  function renderBulk() {
+    var ids = Object.keys(S.sel), el = $id('pj-bulk');
+    if (!ids.length) { el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = '<b style="font-size:12px">' + ids.length + ' mitra dipilih</b>' +
+      '<button class="pj-btn" data-b="data"><i class="fa-solid fa-envelope-open-text"></i> Kirim Permintaan Data</button>' +
+      '<button class="pj-btn" data-b="mail"><i class="fa-solid fa-paper-plane"></i> Kirim Email Terpilih</button>' +
+      '<button class="pj-btn" data-b="gen"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate Terpilih</button>' +
+      '<button class="pj-btn" data-b="clr">Batal pilih</button>';
+    el.querySelector('[data-b=data]').onclick = function () { openMail(ids, 'data'); };
+    el.querySelector('[data-b=mail]').onclick = function () { openMail(ids, 'draft'); };
+    el.querySelector('[data-b=gen]').onclick = function () { openGen(ids); };
+    el.querySelector('[data-b=clr]').onclick = function () { S.sel = {}; render(); };
+  }
+
+  /* ---------- overlay helper ---------- */
+  function overlay(html, drawer) {
+    closeOv();
+    var ov = document.createElement('div'); ov.className = 'pj-ov' + (drawer ? '' : ' center'); ov.id = 'pj-ov';
+    ov.innerHTML = drawer ? '<div class="pj-drawer" role="dialog" aria-modal="true">' + html + '</div>' : '<div class="pj-modal" role="dialog" aria-modal="true">' + html + '</div>';
+    ov.addEventListener('mousedown', function (e) { if (e.target === ov && !ov.dataset.busy) closeOv(); });
+    document.body.appendChild(ov);
+    ov.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { if (!ov.dataset.busy) closeOv(); }; });
+    return ov;
+  }
+  function closeOv() { var o = $id('pj-ov'); if (o) o.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = $id('pj-ov'); if (o && !o.dataset.busy) closeOv(); } });
+  function hdr(t, sub) { return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 class="pj-title" style="font-size:16px">' + t + '</h3>' + (sub ? '<p class="pj-sub">' + sub + '</p>' : '') + '</div><button class="pj-x" data-close aria-label="Tutup">&times;</button></div>'; }
+
+  /* ---------- detail ---------- */
+  function openDetail(id) {
+    var it = byId(id); if (!it) return;
+    var kv = function (a, b) { return '<span>' + a + '</span><b>' + (b ? E(b) : '<i class="pj-mutet">-</i>') + '</b>'; };
+    var wakil = val(it, C.PIC), k = kel(it), em = (it.emails || []).join(', ');
+    var h = hdr(E(val(it, C.NAMA)), k ? E(k) : '') +
+      '<div class="pj-sec"><h5>Identitas</h5><div class="pj-kv">' + kv('Direksi', val(it, C.DIREKSI)) + kv('Kontak', val(it, C.KONTAK)) + kv('Email kirim', em || '(tidak ada di Info Perseroan)') + kv('Email di sheet', val(it, C.EMAIL)) + kv('Alamat', val(it, C.ALAMAT)) + '</div></div>' +
+      '<div class="pj-sec"><h5>Penandatangan</h5><div class="pj-kv">' + (wakil ? kv('Diwakilkan', wakil) + kv('Jabatan', val(it, C.JAB)) : kv('Nama', val(it, C.DIREKSI)) + kv('Jabatan', 'Direktur')) + '</div></div>' +
+      '<div class="pj-sec"><h5>Data mitra <span class="pj-chip" style="margin-left:6px;background:var(--pj-bg2)">' + E(val(it, C.ST_DATA) || 'Belum Diminta') + '</span></h5><div class="pj-kv">' + kv('Pemilik rekening', val(it, C.PEMILIK)) + kv('No rekening', val(it, C.NOREK)) + kv('Bank / cabang', [val(it, C.BANK), val(it, C.CABANG)].filter(Boolean).join(' · ')) + kv('Alamat gudang', val(it, C.GUDANG)) + kv('Kota gudang', val(it, C.KOTA)) + kv('Diminta', val(it, C.TGL_MINTA)) + kv('Diisi mitra', val(it, C.TGL_ISI)) + '</div>' +
+      '<div class="pj-row"><button class="pj-btn" id="pj-d-req"><i class="fa-solid fa-envelope-open-text"></i> Kirim permintaan data</button>' + (val(it, C.TOKEN) ? '<button class="pj-btn danger" id="pj-d-close">Tutup formulir</button>' : '') + '</div></div>' +
+      '<div class="pj-sec"><h5>Dokumen</h5>' + JK.map(function (j) {
+        var J = JN[j], s = val(it, J.st);
+        return '<div class="pj-docbox"><div class="top"><b>' + J.label + '</b><select class="pj-sel" data-st="' + J.st + '"><option value="">(kosong)</option>' + ST.map(function (x) { return '<option' + (x === s ? ' selected' : '') + '>' + E(x) + '</option>'; }).join('') + (s && ST.indexOf(s) < 0 ? '<option selected>' + E(s) + '</option>' : '') + '</select></div>' +
+          '<div class="pj-kv" style="margin-top:6px">' + kv('Nomor', val(it, J.no)) + kv('Tanggal', val(it, J.tgl)) + '</div>' +
+          '<div class="pj-row">' + (val(it, J.atc) ? '<a class="pj-btn" href="' + E(val(it, J.atc)) + '" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square"></i> Buka</a>' : '') +
+          '<button class="pj-btn" data-gen="' + j + '"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate</button><button class="pj-btn" data-up="' + j + '"><i class="fa-solid fa-upload"></i> Upload</button><button class="pj-btn" data-mail="' + j + '"><i class="fa-solid fa-paper-plane"></i> Email</button></div></div>';
+      }).join('') + '<div class="pj-row"><a class="pj-btn" href="' + ROOT_FOLDER + '" target="_blank" rel="noopener"><i class="fa-solid fa-folder-open"></i> Buka folder Acrobatic Law</a><button class="pj-btn" id="pj-d-log"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat</button></div></div>' +
+      '<div class="pj-sec"><h5>Remark</h5><div class="pj-field"><label>Remark SANS (M)</label><textarea class="pj-ta" id="pj-d-m">' + E(val(it, C.RM_SANS)) + '</textarea></div><div class="pj-field"><label>Remark Legal IJE (N)</label><textarea class="pj-ta" id="pj-d-n">' + E(val(it, C.RM_LEGAL)) + '</textarea></div>' +
+      '<div class="pj-row"><button class="pj-btn pri" id="pj-d-save"><i class="fa-solid fa-floppy-disk"></i> Simpan perubahan</button><span class="pj-sub">Status dropdown dan remark langsung tersimpan ke sheet.</span></div></div>';
+    var ov = overlay(h, true);
+    $id('pj-d-req').onclick = function () { openMail([id], 'data'); };
+    if ($id('pj-d-close')) $id('pj-d-close').onclick = function () {
+      this.disabled = true; api('pj.data.close', { id: id }).then(function () { var x = byId(id); if (x) x.v[C.TOKEN - 1] = ''; toast('Formulir data ditutup', 'success'); openDetail(id); render(); }).catch(function (e) { toast(e.message, 'error'); });
+    };
+    $id('pj-d-log').onclick = function () { openLog(id); };
+    ov.querySelectorAll('[data-gen]').forEach(function (b) { b.onclick = function () { openGen([id], b.getAttribute('data-gen')); }; });
+    ov.querySelectorAll('[data-up]').forEach(function (b) { b.onclick = function () { openUpload(id, b.getAttribute('data-up')); }; });
+    ov.querySelectorAll('[data-mail]').forEach(function (b) { b.onclick = function () { openMail([id], 'draft', b.getAttribute('data-mail')); }; });
+    $id('pj-d-save').onclick = function () {
+      var ch = {}, x = byId(id);
+      ov.querySelectorAll('[data-st]').forEach(function (s) { var c = Number(s.getAttribute('data-st')); if (s.value !== val(x, c)) ch[c] = s.value; });
+      var m = $id('pj-d-m').value, n = $id('pj-d-n').value;
+      if (m !== val(x, C.RM_SANS)) ch[C.RM_SANS] = m; if (n !== val(x, C.RM_LEGAL)) ch[C.RM_LEGAL] = n;
+      if (!Object.keys(ch).length) return toast('Tidak ada perubahan', 'info');
+      var btn = this; btn.disabled = true; btn.innerHTML = '<span class="pj-spin" style="width:12px;height:12px;border-width:2px"></span> Menyimpan…';
+      api('pj.update', { id: id, row: x.row, nama: val(x, C.NAMA), changes: ch }).then(function (r) { putV(id, r.v); toast('Tersimpan ke sheet', 'success'); render(); openDetail(id); })
+        .catch(function (e) { toast(e.message, 'error', 6000); btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan perubahan'; });
+    };
+  }
+
+  /* ---------- email ---------- */
+  function openMail(ids, kind, jenis) {
+    var cfg = S.cfg || { tpl: {} }, single = ids.length === 1, it0 = byId(ids[0]);
+    var st = { kind: kind || 'draft', jenis: jenis || 'PKS_MS', attach: 'pdf' };
+    var h = hdr('<i class="fa-solid fa-paper-plane"></i> Kirim email', single ? E(val(it0, C.NAMA)) : ids.length + ' mitra dipilih · satu email per mitra') +
+      '<div class="pj-field"><label>Jenis email</label><div class="pj-opts" id="pj-m-kind">' + Object.keys(KIND).map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + KIND[k] + '</div>'; }).join('') + '</div></div>' +
+      '<div class="pj-field" id="pj-m-jw"><label>Dokumen</label><div class="pj-opts" id="pj-m-jenis">' + JK.map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + JN[k].label + '</div>'; }).join('') + '</div></div>' +
+      '<div class="pj-field" id="pj-m-aw"><label>Lampiran</label><div class="pj-opts" id="pj-m-att"><div class="pj-opt" data-k="pdf">PDF dari link dokumen</div><div class="pj-opt" data-k="link">Tautan saja</div><div class="pj-opt" data-k="none">Tanpa lampiran</div></div></div>' +
+      '<div class="pj-field"><label id="pj-m-tol">Penerima (To)</label><input class="pj-in" id="pj-m-to" placeholder="otomatis"></div>' +
+      '<div class="pj-field"><label>CC (isi manual, pisahkan dengan ;)</label><input class="pj-in" id="pj-m-cc" placeholder="opsional"></div>' +
+      '<div class="pj-field"><label>Subjek</label><input class="pj-in" id="pj-m-sub"></div>' +
+      '<div class="pj-field"><label>Isi email · variabel memakai header sheet, mis. {{NAMA_MITRA}} {{NAMA_DIREKSI}} {{JENIS_DOKUMEN}} {{NO_DOKUMEN}}</label><textarea class="pj-ta" id="pj-m-isi" style="min-height:180px"></textarea></div>' +
+      '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px"><input type="checkbox" id="pj-m-force"> Kirim ulang (abaikan cek kirim ganda 24 jam)</label>' +
+      '<div class="pj-row" style="margin-top:12px"><button class="pj-btn" id="pj-m-prev"><i class="fa-solid fa-eye"></i> Pratinjau</button><button class="pj-btn" id="pj-m-test"><i class="fa-solid fa-flask"></i> Kirim uji ke saya</button><button class="pj-btn pri" id="pj-m-send"><i class="fa-solid fa-paper-plane"></i> Kirim</button></div>' +
+      '<div class="pj-prog" id="pj-m-prog" hidden><i></i></div><div id="pj-m-out"></div>';
+    var ov = overlay(h, false);
+    function tpl() { var t = (cfg.tpl || {})[st.kind] || {}; $id('pj-m-sub').value = t.subjek || ''; $id('pj-m-isi').value = t.isi || ''; }
+    function toInfo() {
+      var to = $id('pj-m-to');
+      if (st.kind === 'admin') { to.value = (cfg.admin || []).join('; '); to.disabled = false; $id('pj-m-tol').textContent = 'Penerima (To) · daftar admin tetap dari Pengaturan'; }
+      else if (single) { to.value = (it0.emails || []).join('; '); to.disabled = false; $id('pj-m-tol').textContent = 'Penerima (To) · dari Info Perseroan, bisa diubah'; }
+      else { to.value = ''; to.disabled = true; to.placeholder = 'otomatis per mitra dari Info Perseroan'; $id('pj-m-tol').textContent = 'Penerima (To)'; }
+    }
+    function paint() {
+      ov.querySelectorAll('#pj-m-kind .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === st.kind); });
+      ov.querySelectorAll('#pj-m-jenis .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === st.jenis); });
+      ov.querySelectorAll('#pj-m-att .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === st.attach); });
+      var docKind = ['draft', 'admin', 'sign'].indexOf(st.kind) >= 0;
+      $id('pj-m-jw').hidden = !(docKind || st.kind === 'custom'); $id('pj-m-aw').hidden = !docKind;
+    }
+    ov.querySelectorAll('#pj-m-kind .pj-opt').forEach(function (o) { o.onclick = function () { st.kind = o.dataset.k; paint(); tpl(); toInfo(); }; });
+    ov.querySelectorAll('#pj-m-jenis .pj-opt').forEach(function (o) { o.onclick = function () { st.jenis = o.dataset.k; paint(); }; });
+    ov.querySelectorAll('#pj-m-att .pj-opt').forEach(function (o) { o.onclick = function () { st.attach = o.dataset.k; paint(); }; });
+    paint(); tpl(); toInfo();
+    function items() {
+      var to = $id('pj-m-to').value, cc = $id('pj-m-cc').value.split(/[;,\s]+/).filter(Boolean);
+      return ids.map(function (id) {
+        var x = byId(id), o = { id: id, row: x.row, nama: val(x, C.NAMA), kind: st.kind, subjek: $id('pj-m-sub').value, isi: $id('pj-m-isi').value, cc: cc };
+        if (['draft', 'admin', 'sign'].indexOf(st.kind) >= 0 || st.kind === 'custom') o.jenis = st.jenis;
+        if (['draft', 'admin', 'sign'].indexOf(st.kind) >= 0) o.attach = st.attach;
+        if ((single || st.kind === 'admin') && to.trim()) o.to = to.split(/[;,\s]+/).filter(Boolean);
+        return o;
+      });
+    }
+    function out(html) { $id('pj-m-out').innerHTML = html; }
+    function busy(on) { ov.dataset.busy = on ? '1' : ''; ['pj-m-prev', 'pj-m-test', 'pj-m-send'].forEach(function (b) { $id(b).disabled = on; }); }
+    $id('pj-m-prev').onclick = function () {
+      busy(true); out('<div class="pj-load"><span class="pj-spin"></span> Menyusun pratinjau…</div>');
+      api('pj.mail.preview', { items: items().slice(0, 5) }, 120000).then(function (r) {
+        out(r.res.map(function (x) { return '<div class="pj-prev"><b>' + E(x.mitra || x.id) + '</b>' + (x.ok ? '\nKe: ' + E((x.to || []).join(', ')) + (x.cc && x.cc.length ? '\nCC: ' + E(x.cc.join(', ')) : '') + (x.lampiran ? '\nLampiran: ' + E(x.lampiran) : '') + '\nSubjek: ' + E(x.subjek) + '\n\n' + E(x.isi) + (x.kosong && x.kosong.length ? '\n\n⚠ Variabel belum terisi: ' + E(x.kosong.join(' ')) : '') : '\n<span style="color:var(--pj-bad)">' + E(x.error) + '</span>') + '</div>'; }).join('') + (ids.length > 5 ? '<p class="pj-sub">Pratinjau 5 mitra pertama.</p>' : ''));
+      }).catch(function (e) { out('<p style="color:var(--pj-bad)">' + E(e.message) + '</p>'); }).then(function () { busy(false); });
+    };
+    $id('pj-m-test').onclick = function () {
+      busy(true);
+      api('pj.mail.send', { test: true, items: items().slice(0, 1) }, 120000).then(function (r) { var x = r.res[0]; toast(x.ok ? 'Email uji terkirim ke kotak masuk Anda' : x.error, x.ok ? 'success' : 'error', 6000); })
+        .catch(function (e) { toast(e.message, 'error'); }).then(function () { busy(false); });
+    };
+    $id('pj-m-send').onclick = function () {
+      var all = items(), force = $id('pj-m-force').checked, done = 0, lines = [], okN = 0, erN = 0;
+      if (!all.length) return;
+      busy(true); $id('pj-m-prog').hidden = false; out('<div class="pj-log" id="pj-m-log"></div>');
+      var chunks = []; for (var i = 0; i < all.length; i += 10) chunks.push(all.slice(i, i + 10));
+      (function next() {
+        if (!chunks.length) {
+          busy(false); toast(okN + ' terkirim, ' + erN + ' gagal/dilewati', erN ? 'warning' : 'success', 6000); load(true); return;
+        }
+        var ch = chunks.shift();
+        api('pj.mail.send', { items: ch, force: force }, 300000).then(function (r) {
+          r.res.forEach(function (x) { if (x.ok) okN++; else erN++; lines.push('<div class="' + (x.ok ? 'ok' : 'er') + '">' + (x.ok ? '✓ ' : '✕ ') + E(x.mitra || x.id) + (x.ok ? ' — terkirim ke ' + E((x.to || []).join(', ')) : ' — ' + E(x.error)) + '</div>'); });
+          if (r.quota != null) S.quota = r.quota;
+        }).catch(function (e) { erN += ch.length; lines.push('<div class="er">✕ ' + E(e.message) + '</div>'); }).then(function () {
+          done += ch.length; $id('pj-m-prog').firstChild.style.width = Math.round(done / all.length * 100) + '%'; var lg = $id('pj-m-log'); if (lg) { lg.innerHTML = lines.join(''); lg.scrollTop = 1e9; } next();
+        });
+      })();
+    };
+  }
+
+  /* ---------- generate ---------- */
+  function openGen(ids, jenis) {
+    var st = { sel: jenis ? [jenis] : JK.slice(), fmt: 'DOC' };
+    var h = hdr('<i class="fa-solid fa-wand-magic-sparkles"></i> Generate dokumen', ids.length === 1 ? E(val(byId(ids[0]), C.NAMA)) : ids.length + ' mitra') +
+      '<div class="pj-field"><label>Dokumen</label><div class="pj-opts" id="pj-g-j"><div class="pj-opt" data-k="ALL">Semua 3 File</div>' + JK.map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + JN[k].label + '</div>'; }).join('') + '</div></div>' +
+      '<div class="pj-field"><label>Format file</label><div class="pj-opts" id="pj-g-f"><div class="pj-opt" data-k="DOC">Google Docs</div><div class="pj-opt" data-k="PDF">PDF</div><div class="pj-opt" data-k="BOTH">Doc + PDF</div></div></div>' +
+      '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:10px"><input type="checkbox" id="pj-g-force"> Generate tetap walau data mitra belum lengkap</label>' +
+      '<p class="pj-sub" style="margin-top:8px">File yang sudah ada di folder mitra dilewati. Link di kolom O/P/Q diganti dengan hasil terbaru.</p>' +
+      '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-g-go"><i class="fa-solid fa-play"></i> Proses</button></div><div class="pj-prog" id="pj-g-prog" hidden><i></i></div><div class="pj-log" id="pj-g-log" hidden></div>';
+    var ov = overlay(h, false);
+    function paint() {
+      ov.querySelectorAll('#pj-g-j .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === 'ALL' ? st.sel.length === 3 : st.sel.indexOf(o.dataset.k) >= 0); });
+      ov.querySelectorAll('#pj-g-f .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === st.fmt); });
+      $id('pj-g-go').disabled = !st.sel.length;
+    }
+    ov.querySelectorAll('#pj-g-j .pj-opt').forEach(function (o) { o.onclick = function () { var k = o.dataset.k; if (k === 'ALL') st.sel = JK.slice(); else { var i = st.sel.indexOf(k); if (i >= 0) st.sel.splice(i, 1); else st.sel.push(k); } paint(); }; });
+    ov.querySelectorAll('#pj-g-f .pj-opt').forEach(function (o) { o.onclick = function () { st.fmt = o.dataset.k; paint(); }; });
+    paint();
+    $id('pj-g-go').onclick = function () {
+      var q = ids.slice(), n = q.length, i = 0, lines = [], force = $id('pj-g-force').checked;
+      ov.dataset.busy = '1'; this.disabled = true; $id('pj-g-prog').hidden = false; $id('pj-g-log').hidden = false;
+      var add = function (c, t) { lines.push('<div class="' + c + '">' + t + '</div>'); $id('pj-g-log').innerHTML = lines.join(''); $id('pj-g-log').scrollTop = 1e9; };
+      (function next() {
+        if (!q.length) { ov.dataset.busy = ''; toast('Generate selesai', 'success'); load(true); return; }
+        var id = q.shift(), x = byId(id);
+        add('', '<span class="pj-spin" style="display:inline-block;width:10px;height:10px;border-width:2px;vertical-align:middle"></span> ' + E(val(x, C.NAMA)) + ' …');
+        api('pj.generate', { id: id, row: x.row, nama: val(x, C.NAMA), jenis: st.sel, fmt: st.fmt, force: force }, 330000).then(function (r) {
+          lines.pop();
+          if (r.blocked) add('er', '✕ ' + E(val(x, C.NAMA)) + ': ' + E(r.pesan));
+          (r.hasil || []).forEach(function (h) { add(h.status === 'gagal' ? 'er' : 'ok', (h.status === 'gagal' ? '✕ ' : h.status === 'skip' ? '↷ ' : '✓ ') + E(r.mitra) + ' — ' + E(h.jenis) + ' ' + (h.status === 'gagal' ? E(h.pesan) : h.status === 'skip' ? 'sudah ada, dilewati' : 'dibuat [' + E(h.dibuat) + ']' + (h.kosong && h.kosong.length ? ' · placeholder kosong: ' + E(h.kosong.join(' ')) : ''))); });
+          putV(id, r.v);
+        }).catch(function (e) { lines.pop(); add('er', '✕ ' + E(val(x, C.NAMA)) + ': ' + E(e.message)); }).then(function () { i++; $id('pj-g-prog').firstChild.style.width = Math.round(i / n * 100) + '%'; next(); });
+      })();
+    };
+  }
+
+  /* ---------- upload ---------- */
+  function openUpload(id, jenis) {
+    var it = byId(id), st = { jenis: jenis || 'PKS_MS', kind: 'review' };
+    var h = hdr('<i class="fa-solid fa-upload"></i> Upload dokumen', E(val(it, C.NAMA))) +
+      '<div class="pj-field"><label>Dokumen</label><div class="pj-opts" id="pj-u-j">' + JK.map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + JN[k].label + '</div>'; }).join('') + '</div></div>' +
+      '<div class="pj-field"><label>Jenis upload</label><div class="pj-opts" id="pj-u-k"><div class="pj-opt" data-k="review">Hasil review → Review Draft</div><div class="pj-opt" data-k="signij">Sudah TTD IJE → Done Sign IJE</div><div class="pj-opt" data-k="final">Final TTD kedua pihak → Done</div><div class="pj-opt" data-k="other">Lainnya (status tetap)</div></div></div>' +
+      '<div class="pj-field"><label>File (PDF/DOCX, maks 20 MB)</label><input type="file" id="pj-u-file" accept=".pdf,.doc,.docx,application/pdf"></div>' +
+      '<p class="pj-sub" style="margin-top:8px">Link lama di sheet diganti dengan file baru; file lama di Drive tidak dihapus.</p>' +
+      '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-u-go"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button></div><div id="pj-u-out"></div>';
+    var ov = overlay(h, false);
+    function paint() { ov.querySelectorAll('#pj-u-j .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === st.jenis); }); ov.querySelectorAll('#pj-u-k .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === st.kind); }); }
+    ov.querySelectorAll('#pj-u-j .pj-opt').forEach(function (o) { o.onclick = function () { st.jenis = o.dataset.k; paint(); }; });
+    ov.querySelectorAll('#pj-u-k .pj-opt').forEach(function (o) { o.onclick = function () { st.kind = o.dataset.k; paint(); }; });
+    paint();
+    $id('pj-u-go').onclick = function () {
+      var f = $id('pj-u-file').files[0], btn = this;
+      if (!f) return toast('Pilih file dulu', 'warning');
+      if (f.size > 20 * 1024 * 1024) return toast('File melebihi 20 MB', 'error');
+      btn.disabled = true; ov.dataset.busy = '1';
+      $id('pj-u-out').innerHTML = '<div class="pj-load"><span class="pj-spin"></span> Mengunggah ' + E(f.name) + '…</div>';
+      var rd = new FileReader();
+      rd.onload = function () {
+        var b64 = String(rd.result).split(',')[1];
+        api('pj.upload', { id: id, row: it.row, nama: val(it, C.NAMA), jenis: st.jenis, kind: st.kind, fileName: f.name, mime: f.type || 'application/pdf', fileBase64: b64 }, 300000).then(function (r) {
+          putV(id, r.v); toast('Upload berhasil: ' + r.fileName, 'success'); ov.dataset.busy = ''; render(); openDetail(id);
+        }).catch(function (e) { ov.dataset.busy = ''; btn.disabled = false; $id('pj-u-out').innerHTML = '<p style="color:var(--pj-bad)">' + E(e.message) + '</p>'; });
+      };
+      rd.onerror = function () { ov.dataset.busy = ''; btn.disabled = false; toast('File tidak bisa dibaca', 'error'); };
+      rd.readAsDataURL(f);
+    };
+  }
+
+  /* ---------- pengaturan & log ---------- */
+  function openCfg() {
+    var c = S.cfg || { admin: [], expDays: 7, remind: [3, 6], tpl: {} }, cur = 'data';
+    var h = hdr('<i class="fa-solid fa-gear"></i> Pengaturan Perjanjian') +
+      '<div class="pj-field"><label>Penerima tetap email admin (Done Email To Admin) — pisahkan dengan ;</label><textarea class="pj-ta" id="pj-c-admin" style="min-height:70px">' + E((c.admin || []).join('; ')) + '</textarea></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="pj-field" style="flex:1 1 160px"><label>Masa berlaku tautan formulir (hari)</label><input class="pj-in" type="number" min="1" max="60" id="pj-c-exp" value="' + E(c.expDays) + '"></div>' +
+      '<div class="pj-field" style="flex:1 1 160px"><label>Pengingat otomatis (hari ke-, pisahkan koma)</label><input class="pj-in" id="pj-c-rem" value="' + E((c.remind || []).join(', ')) + '"></div></div>' +
+      '<div class="pj-field"><label>Isi email bawaan</label><div class="pj-opts" id="pj-c-k">' + Object.keys(KIND).filter(function (k) { return k !== 'custom'; }).map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + KIND[k] + '</div>'; }).join('') + '</div></div>' +
+      '<div class="pj-field"><label>Subjek</label><input class="pj-in" id="pj-c-sub"></div><div class="pj-field"><label>Isi</label><textarea class="pj-ta" id="pj-c-isi" style="min-height:170px"></textarea></div>' +
+      '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-c-save"><i class="fa-solid fa-floppy-disk"></i> Simpan pengaturan</button></div>';
+    var ov = overlay(h, false), tpl = JSON.parse(JSON.stringify(c.tpl || {}));
+    function keep() { tpl[cur] = { subjek: $id('pj-c-sub').value, isi: $id('pj-c-isi').value }; }
+    function show(k) { cur = k; ov.querySelectorAll('#pj-c-k .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === k); }); var t = tpl[k] || {}; $id('pj-c-sub').value = t.subjek || ''; $id('pj-c-isi').value = t.isi || ''; }
+    ov.querySelectorAll('#pj-c-k .pj-opt').forEach(function (o) { o.onclick = function () { keep(); show(o.dataset.k); }; });
+    show('data');
+    $id('pj-c-save').onclick = function () {
+      keep(); var btn = this; btn.disabled = true;
+      api('pj.cfg.save', { cfg: { admin: $id('pj-c-admin').value, expDays: $id('pj-c-exp').value, remind: $id('pj-c-rem').value, tpl: tpl } }).then(function (r) { S.cfg = r.cfg; toast('Pengaturan tersimpan', 'success'); closeOv(); })
+        .catch(function (e) { btn.disabled = false; toast(e.message, 'error', 6000); });
+    };
+  }
+  function openLog(id) {
+    var ov = overlay(hdr('<i class="fa-solid fa-clock-rotate-left"></i> Riwayat' + (id ? ' · ' + E(id) : ''), 'Perubahan status, email, upload, dan generate') + '<div class="pj-log" id="pj-l-box" style="max-height:60vh"><div class="pj-load"><span class="pj-spin"></span> Memuat…</div></div>', false);
+    api('pj.log', { id: id }).then(function (r) {
+      $id('pj-l-box').innerHTML = (r.items || []).map(function (x) { return '<div><b>' + E(x[0]) + '</b> · ' + E(x[1]) + ' · ' + E(x[2]) + (x[5] ? ' · ' + E(x[5]) : '') + (id ? '' : ' · ' + E(x[4])) + '<br><span class="pj-mutet">' + E(x[6]) + '</span></div>'; }).join('') || '<div class="pj-mutet">Belum ada riwayat.</div>';
+    }).catch(function (e) { $id('pj-l-box').innerHTML = '<div class="er">' + E(e.message) + '</div>'; });
+  }
+
+  /* ---------- sambungan ke dashboard ---------- */
+  try {
+    var oAllowed = allowedTab;
+    allowedTab = window.allowedTab = function (b) { if (b === 'perjanjian') return isMain() ? 'perjanjian' : oAllowed('dashboard'); return oAllowed.apply(this, arguments); };
+  } catch (e) { }
+  try {
+    var oApply = applyPermissions;
+    applyPermissions = window.applyPermissions = function () { var r = oApply.apply(this, arguments); mountNav(); syncNav(); return r; };
+  } catch (e) { }
+  try {
+    var oSwitch = switchTab;
+    switchTab = window.switchTab = function (b) { if (b === 'perjanjian') mount(); var r = oSwitch.apply(this, arguments); placeTb(b); if (b === 'perjanjian' && isMain()) load(false); return r; };
+    function placeTb(b) { var slot = $id('desk-top-slot'), tb = $id('pj-toolbar'), sec = $id('view-perjanjian'); if (!slot || !tb || !sec) return; var desk = window.matchMedia('(min-width:900px)').matches; if (b === 'perjanjian' && desk) { if (tb.parentNode !== slot) slot.appendChild(tb); } else if (tb.parentNode === slot) sec.insertBefore(tb, sec.firstChild); }
+    window.addEventListener('resize', function () { var sec = $id('view-perjanjian'); if (sec && !sec.classList.contains('hidden')) placeTb('perjanjian'); });
+  } catch (e) { }
+  mountNav(); mount(); syncNav();
+  window.PJ_UI = { load: load, render: render, state: S };
+})();
+</script>
+
 </body>
 </html>
