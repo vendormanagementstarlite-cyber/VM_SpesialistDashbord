@@ -6167,6 +6167,9 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 .dark #view-perjanjian .pj-table td.nm,.dark #view-perjanjian .pj-table td.ck{background:#0d1428}.dark #view-perjanjian .pj-table tr.r:hover td.nm,.dark #view-perjanjian .pj-table tr.r:hover td.ck{background:var(--pj-bg2)}
 @media (max-width:520px){.pj-ctl .field{min-width:0;flex:1 1 44%}.pj-ctl .pj-search{flex-basis:100%}.pj-badge{margin-left:0}}
 .pj-badge{margin-left:auto;padding:5px 12px}
+.pj-ovt{display:flex;flex-direction:column;gap:2px;margin-top:5px;font-size:10.5px;font-weight:700;color:var(--pj-mute)}.pj-ovt .ov{color:#b42318}.dark .pj-ovt .ov{color:#fca5a5}
+.pj-ovbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #f0b4ae;background:rgba(220,38,38,.07);color:#b42318;border-radius:14px;padding:9px 14px;font-size:12px;font-weight:700}.dark .pj-ovbar{color:#fca5a5;border-color:rgba(248,113,113,.4)}.pj-ovbar[hidden]{display:none}.pj-ovbar button{margin-left:auto;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:3px 12px;font-weight:800;font-size:11px;cursor:pointer;font-family:inherit}
+.pj-nx .wd{display:block;font-size:11px;font-weight:700;color:var(--pj-mute);margin-top:2px}.pj-nx .wd.bad{color:#b42318}.dark .pj-nx .wd.bad{color:#fca5a5}
 
 .pj-fbar{display:flex;flex-direction:column;gap:10px}
 .pj-fchips{display:flex;flex-wrap:wrap;gap:6px}
@@ -6259,6 +6262,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   var JN = { SPK_MS: { label: 'SPK MS', st: 11, atc: 15, tgl: 20, no: 23 }, PKS_MS: { label: 'PKS MS', st: 10, atc: 16, tgl: 21, no: 24 }, PKS_PJ: { label: 'PKS PJ', st: 12, atc: 17, tgl: 22, no: 25 } };
   var JK = ['SPK_MS', 'PKS_MS', 'PKS_PJ'];
   var C = { NAMA: 1, DIREKSI: 2, KONTAK: 3, EMAIL: 4, ALAMAT: 5, PEMILIK: 6, NOREK: 7, BANK: 8, CABANG: 9, RM_SANS: 13, RM_LEGAL: 14, PIC: 18, JAB: 19, GUDANG: 26, KOTA: 27, NOID: 28, ST_DATA: 29, TGL_MINTA: 30, TGL_ISI: 31, TOKEN: 32 };
+  var KINDX = { sla_draft: 'Pengingat draft (ke mitra)', sla_sign: 'Pengingat TTD (ke mitra)', sla_admin: 'Pengingat overdue (ke Admin)' };
   var KIND = { data: 'Permintaan data', draft: 'Kirim draft ke mitra', admin: 'Serah ke admin', sign: 'Kirim untuk tanda tangan', custom: 'Email bebas' };
   var ROOT_FOLDER = 'https://drive.google.com/drive/folders/1vJu2toTDvc6-ReOtxPgd-RP_ckBUw6dp';
   var S = { items: [], cfg: null, loaded: false, loading: false, sel: {}, f: { q: '', jenis: '', st: '', sd: '', kel: '', link: '', pic: '', quick: '' }, sort: { k: 'nm', d: 1 }, quota: null, headers: [], page: 1, per: 50 };
@@ -6298,6 +6302,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var sec = document.createElement('section');
     sec.id = 'view-perjanjian'; sec.className = 'tab-view space-y-5 hidden';
     sec.innerHTML = '<div id="pj-toolbar" class="pj-tb"><button class="btn btn-ghost" id="pj-addbtn" title="Tambah mitra baru" aria-label="Tambah mitra"><i class="fa-solid fa-plus"></i></button><button class="btn btn-ghost" id="pj-reload" title="Sync: ambil data terbaru dari sheet Acrobatic Law" aria-label="Sync"><i class="fa-solid fa-rotate"></i></button><button class="btn btn-ghost" id="pj-logbtn" title="Log: riwayat perubahan, email, dan generate" aria-label="Log"><i class="fa-solid fa-clock-rotate-left"></i></button><button class="btn btn-ghost" id="pj-cfgbtn" title="Pengaturan" aria-label="Pengaturan"><i class="fa-solid fa-gear"></i></button></div>' +
+      '<div id="pj-ovbar" class="pj-ovbar" hidden></div>' +
       '<div class="glass-panel rounded-2xl p-4"><div class="pj-ctl">' +
       '<div class="pj-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" class="field w-full" id="pj-q" placeholder="Cari mitra, direksi, email, kota…"></div>' +
       '<select class="field" id="pj-f-all" title="Filter status dan kelompok"></select>' +
@@ -6349,7 +6354,12 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     }).then(function () { S.loading = false; if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-rotate"></i>'; } });
   }
   function byId(id) { return S.items.filter(function (x) { return val(x, C.NOID) === id; })[0]; }
-  function putV(id, v) { var it = byId(id); if (it && v) { it.v = v; it.v[C.TOKEN - 1] = it.v[C.TOKEN - 1] ? '1' : ''; } }
+  function putV(id, v) {
+    var it = byId(id); if (!it || !v) return;
+    var old = {}; JK.forEach(function (j) { old[j] = val(it, JN[j].st); });
+    it.v = v; it.v[C.TOKEN - 1] = it.v[C.TOKEN - 1] ? '1' : '';
+    JK.forEach(function (j) { if (val(it, JN[j].st) !== old[j]) { it.sg = it.sg || {}; it.sg[j] = Date.now(); } });
+  }
 
   function needAction(it) { return JK.some(function (k) { return val(it, JN[k].st) !== 'Done'; }); }
   function visible(noQuick) {
@@ -6376,11 +6386,41 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   }
 
   /* ---------- render ---------- */
+  var WAITR = { 3: ['mitra', 'draft', 'menunggu tanggapan mitra'], 5: ['admin', 'admin', 'menunggu proses Admin'], 8: ['mitra', 'sign', 'menunggu TTD mitra'] };
+  function slaCfg() { return Object.assign({ draft: 3, admin: 2, sign: 5 }, (S.cfg || {}).sla || {}); }
+  function waitInfo(it, j) {
+    var w = WAITR[rank(val(it, JN[j].st))], at = it.sg && it.sg[j]; if (!w || !at) return null;
+    var days = Math.max(0, Math.floor((Date.now() - at) / 864e5)), lim = Number(slaCfg()[w[1]]) || 0;
+    return { j: j, who: w[0], txt: w[2], days: days, lim: lim, over: lim > 0 && days >= lim };
+  }
+  function waitList(it) { return JK.map(function (j) { return waitInfo(it, j); }).filter(Boolean); }
+  function ovList(it) { return waitList(it).filter(function (x) { return x.over; }); }
+  function waitTags(it) {
+    var l = waitList(it); if (!l.length) return '';
+    return '<div class="pj-ovt">' + l.map(function (x) { return '<span class="' + (x.over ? 'ov' : '') + '" title="' + E(JN[x.j].label + ' ' + x.txt + ' · batas ' + x.lim + ' hari') + '">' + (x.over ? '<i class="fa-regular fa-clock"></i> ' : '') + E({ SPK_MS: 'SPK', PKS_MS: 'PKS', PKS_PJ: 'PJ' }[x.j]) + ' · ' + x.days + ' hari di ' + (x.who === 'admin' ? 'Admin' : 'mitra') + '</span>'; }).join('') + '</div>';
+  }
+  function renderOvBar() {
+    var el = $id('pj-ovbar'); if (!el) return;
+    var m = 0, a = 0, n = 0;
+    S.items.forEach(function (it) { var l = ovList(it); if (l.length) n++; l.forEach(function (x) { if (x.who === 'admin') a++; else m++; }); });
+    el.hidden = !n;
+    if (!n) { el.innerHTML = ''; return; }
+    el.innerHTML = '<i class="fa-regular fa-clock"></i><span>' + (m + a) + ' dokumen melewati batas waktu (' + m + ' di mitra · ' + a + ' di Admin)</span><button id="pj-ovgo">Lihat</button>';
+    $id('pj-ovgo').onclick = function () { S.f = { q: '', jenis: '', st: '', sd: '', kel: '', link: '', pic: '', quick: 'overdue' }; $id('pj-q').value = ''; S.page = 1; render(); };
+  }
+  function slaSend(id, j, btn) {
+    if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.dataset.t = btn.textContent; btn.textContent = 'Klik lagi untuk mengirim'; setTimeout(function () { if (btn && btn.dataset.sure) { delete btn.dataset.sure; btn.textContent = btn.dataset.t; } }, 4000); return; }
+    btn.disabled = true; btn.textContent = 'Mengirim…';
+    api('pj.sla.send', { id: id, jenis: j }).then(function (r) { toast('Pengingat terkirim ke ' + (r.who === 'admin' ? 'Admin' : (r.to || []).join(', ')), 'success', 5000); }).catch(function (e) { toast(e.message, 'error', 6000); }).then(function () { btn.disabled = false; delete btn.dataset.sure; btn.textContent = btn.dataset.t || 'Kirim pengingat'; });
+  }
   function fbLast(it) { var l = String(val(it, C.RM_SANS) || '').split(/\n/).filter(function (x) { return /Feedback mitra \(/.test(x); }); return l.length ? l[l.length - 1] : ''; }
   var QCH = [
     ['', 'Semua', function () { return true; }],
     ['aksi', 'Perlu tindakan Anda', function (it) { return needAct(it); }],
     ['tunggu', 'Menunggu mitra/admin', function (it) { return JK.some(function (j) { return [3, 5, 8].indexOf(rank(val(it, JN[j].st))) >= 0; }); }],
+    ['overdue', 'Overdue (lewat batas)', function (it) { return ovList(it).length > 0; }],
+    ['ovmitra', 'Overdue di mitra', function (it) { return ovList(it).some(function (x) { return x.who === 'mitra'; }); }],
+    ['ovadmin', 'Overdue di Admin', function (it) { return ovList(it).some(function (x) { return x.who === 'admin'; }); }],
     ['revisi', 'Mitra minta revisi', function (it) { return /Perlu revisi/.test(fbLast(it)); }],
     ['data', 'Data mitra belum lengkap', function (it) { return val(it, C.ST_DATA) !== 'Lengkap'; }],
     ['done', 'Selesai', function (it) { return !needAction(it); }]
@@ -6426,12 +6466,12 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
         '<td><div class="pj-name pj-l1" title="' + E(val(it, C.NAMA)) + '">' + E(val(it, C.NAMA)) + '</div><div class="pj-l2" title="' + E(val(it, C.DIREKSI)) + '">' + E(val(it, C.DIREKSI)) + '</div></td>' +
         '<td>' + two(val(it, C.KONTAK), val(it, C.EMAIL)) + '</td>' +
         '<td>' + two(val(it, C.GUDANG), val(it, C.KOTA)) + '</td>' +
-        '<td><div class="pj-srow">' + JK.map(function (j) { var d = JN[j], st = val(it, d.st), cl = COLOR[st] || (st ? ['#e0f2fe', '#075985'] : ['rgba(148,163,184,.18)', '#64748b']), lk = val(it, d.atc), kind = linkKind(lk), lab = { SPK_MS: 'SPK', PKS_MS: 'PKS', PKS_PJ: 'PJ' }[j], tip = d.label + ': ' + (st || 'Belum dibuat') + (kind ? ' (klik untuk buka dokumen)' : ''); return kind ? '<a class="pj-dp" href="' + E(lk) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</a>' : '<span class="pj-dp" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</span>'; }).join('') + '</div></td>' +
+        '<td><div class="pj-srow">' + JK.map(function (j) { var d = JN[j], st = val(it, d.st), cl = COLOR[st] || (st ? ['#e0f2fe', '#075985'] : ['rgba(148,163,184,.18)', '#64748b']), lk = val(it, d.atc), kind = linkKind(lk), lab = { SPK_MS: 'SPK', PKS_MS: 'PKS', PKS_PJ: 'PJ' }[j], tip = d.label + ': ' + (st || 'Belum dibuat') + (kind ? ' (klik untuk buka dokumen)' : ''); return kind ? '<a class="pj-dp" href="' + E(lk) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</a>' : '<span class="pj-dp" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</span>'; }).join('') + '</div>' + waitTags(it) + '</td>' +
         '<td>' + rm2(lastLn(val(it, C.RM_SANS)), val(it, C.RM_LEGAL)) + '</td>' +
         '<td onclick="event.stopPropagation()"><button class="pj-ic" data-edit="' + E(id) + '" title="Buka detail" aria-label="Buka detail"><i class="fa-solid fa-pen"></i></button></td></tr>';
     });
     $id('pj-badge').textContent = (filterActive() ? tot + ' dari ' + S.items.length : tot) + ' Baris';
-    $id('pj-freset').hidden = !filterActive(); fillAll();
+    $id('pj-freset').hidden = !filterActive(); fillAll(); renderOvBar();
     try { sessionStorage.setItem('pj_f', JSON.stringify(S.f)); } catch (e) { }
     $id('pj-pager').innerHTML = pages > 1 ? '<button class="pj-btn" id="pj-pg-p"' + (S.page <= 1 ? ' disabled' : '') + '>‹</button><span>Hal ' + S.page + ' / ' + pages + '</span><button class="pj-btn" id="pj-pg-n"' + (S.page >= pages ? ' disabled' : '') + '>›</button>' : '';
     if ($id('pj-pg-p')) { $id('pj-pg-p').onclick = function () { S.page--; render(); }; $id('pj-pg-n').onclick = function () { S.page++; render(); }; }
@@ -6521,7 +6561,9 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var h = '<div class="pj-next"><h5>Langkah berikutnya</h5>';
     JK.forEach(function (j) {
       var r = rank(val(it, JN[j].st)), x = NX[r];
-      h += '<div class="pj-nx' + (r === 9 ? ' ok' : '') + '"><b>' + JN[j].label + '</b><span class="t">' + (r === 9 ? '✓ ' : '') + x.t + '</span>' +
+      var wi = waitInfo(it, j);
+      h += '<div class="pj-nx' + (r === 9 ? ' ok' : '') + '"><b>' + JN[j].label + '</b><span class="t">' + (r === 9 ? '✓ ' : '') + x.t + (wi ? '<span class="wd' + (wi.over ? ' bad' : '') + '">' + (wi.over ? '⏰ Lewat batas: ' : '⏱ ') + wi.days + ' hari menunggu · batas ' + wi.lim + ' hari</span>' : '') + '</span>' +
+        (wi ? '<button class="pj-btn' + (wi.over ? ' pri' : '') + '" data-nx="remind|' + j + '">Kirim pengingat</button>' : '') +
         (x.a ? '<button class="pj-btn' + (x.need ? ' pri' : '') + '" data-nx="' + x.a + '|' + j + '">' + x.b + '</button>' : '') +
         (x.a2 ? '<button class="pj-btn" data-nx="' + x.a2 + '|' + j + '">' + x.b2 + '</button>' : '') + '</div>';
     });
@@ -6548,7 +6590,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       '<div class="pj-sec"><h5>Remark</h5><div class="pj-field"><label>Remark SANS (M)</label><textarea class="pj-ta" id="pj-d-m">' + E(val(it, C.RM_SANS)) + '</textarea></div><div class="pj-field"><label>Remark Legal IJE (N)</label><textarea class="pj-ta" id="pj-d-n">' + E(val(it, C.RM_LEGAL)) + '</textarea></div>' +
       '<div class="pj-row"><button class="pj-btn pri" id="pj-d-save"><i class="fa-solid fa-floppy-disk"></i> Simpan perubahan</button><span class="pj-sub">Status dropdown dan remark langsung tersimpan ke sheet.</span></div></div></div></div>';
     var ov = overlay(h, false); ov.firstChild.classList.add('pj-wide');
-    ov.querySelectorAll('[data-nx]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-nx').split('|'), a = p[0], j = p[1]; if (a === 'gen') openGen([id], j); else if (a === 'up') openUpload(id, j); else openMail([id], a, j); }; });
+    ov.querySelectorAll('[data-nx]').forEach(function (b) { b.onclick = function () { var p = b.getAttribute('data-nx').split('|'), a = p[0], j = p[1]; if (a === 'gen') openGen([id], j); else if (a === 'up') openUpload(id, j); else if (a === 'remind') slaSend(id, j, b); else openMail([id], a, j); }; });
     $id('pj-d-req').onclick = function () { openMail([id], 'data'); };
     if ($id('pj-d-close')) $id('pj-d-close').onclick = function () {
       this.disabled = true; api('pj.data.close', { id: id }).then(function () { var x = byId(id); if (x) x.v[C.TOKEN - 1] = ''; toast('Formulir data ditutup', 'success'); openDetail(id); render(); }).catch(function (e) { toast(e.message, 'error'); });
@@ -6779,12 +6821,15 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 
   /* ---------- pengaturan & log ---------- */
   function openCfg() {
-    var c = S.cfg || { admin: [], expDays: 7, remind: [3, 6], tpl: {}, cc: {} }, cur = 'data';
+    var c = S.cfg || { admin: [], expDays: 7, remind: [3, 6], tpl: {}, cc: {} }, cur = 'data', sl = Object.assign({ draft: 3, admin: 2, sign: 5, repeat: 3, auto: true }, c.sla || {});
     var h = hdr('<i class="fa-solid fa-gear"></i> Pengaturan Perjanjian') +
       '<div class="pj-field"><label>Penerima tetap email admin (Done Email To Admin) — pisahkan dengan ;</label><textarea class="pj-ta" id="pj-c-admin" style="min-height:70px">' + E((c.admin || []).join('; ')) + '</textarea></div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="pj-field" style="flex:1 1 160px"><label>Masa berlaku tautan formulir (hari)</label><input class="pj-in" type="number" min="1" max="60" id="pj-c-exp" value="' + E(c.expDays) + '"></div>' +
       '<div class="pj-field" style="flex:1 1 160px"><label>Pengingat otomatis (hari ke-, pisahkan koma)</label><input class="pj-in" id="pj-c-rem" value="' + E((c.remind || []).join(', ')) + '"></div></div>' +
-      '<div class="pj-field"><label>Isi email bawaan</label><div class="pj-opts" id="pj-c-k">' + Object.keys(KIND).filter(function (k) { return k !== 'custom'; }).map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + KIND[k] + '</div>'; }).join('') + '</div></div>' +
+      '<div class="pj-field"><label>Batas waktu menunggu (hari) — lewat batas ditandai overdue dan pengingat dikirim otomatis</label></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><div class="pj-field" style="flex:1 1 120px"><label>Tanggapan draft mitra</label><input class="pj-in" type="number" min="1" max="60" id="pj-c-sd" value="' + E(sl.draft) + '"></div><div class="pj-field" style="flex:1 1 120px"><label>Proses Admin</label><input class="pj-in" type="number" min="1" max="60" id="pj-c-sa" value="' + E(sl.admin) + '"></div><div class="pj-field" style="flex:1 1 120px"><label>TTD mitra</label><input class="pj-in" type="number" min="1" max="60" id="pj-c-ss" value="' + E(sl.sign) + '"></div><div class="pj-field" style="flex:1 1 120px"><label>Ulangi pengingat tiap (hari)</label><input class="pj-in" type="number" min="1" max="30" id="pj-c-sr" value="' + E(sl.repeat) + '"></div></div>' +
+      '<label class="pj-field" style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="pj-c-sauto"' + (sl.auto === false ? '' : ' checked') + '> Kirim pengingat otomatis setiap hari 08.00 (ke mitra atau Admin sesuai posisi dokumen)</label>' +
+      '<div class="pj-field"><label>Isi email bawaan</label><div class="pj-opts" id="pj-c-k">' + Object.keys(KIND).filter(function (k) { return k !== 'custom'; }).concat(Object.keys(KINDX)).map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + (KIND[k] || KINDX[k]) + '</div>'; }).join('') + '</div></div>' +
       '<div class="pj-field"><label>CC bawaan untuk jenis email ini (pisahkan dengan ;) — otomatis terisi di kolom CC, tetap bisa diubah per email</label><input class="pj-in" id="pj-c-cc" placeholder="opsional"></div>' +
       '<div class="pj-field"><label>Subjek</label><input class="pj-in" id="pj-c-sub"></div><div class="pj-field"><label>Isi</label><textarea class="pj-ta" id="pj-c-isi" style="min-height:170px"></textarea></div>' +
       '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-c-save"><i class="fa-solid fa-floppy-disk"></i> Simpan pengaturan</button></div>';
@@ -6796,7 +6841,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     show('data');
     $id('pj-c-save').onclick = function () {
       keep(); var btn = this; btn.disabled = true;
-      api('pj.cfg.save', { cfg: { admin: $id('pj-c-admin').value, expDays: $id('pj-c-exp').value, remind: $id('pj-c-rem').value, tpl: tpl, cc: ccs } }).then(function (r) { S.cfg = r.cfg; toast('Pengaturan tersimpan', 'success'); closeOv(); })
+      api('pj.cfg.save', { cfg: { admin: $id('pj-c-admin').value, expDays: $id('pj-c-exp').value, remind: $id('pj-c-rem').value, sla: { draft: $id('pj-c-sd').value, admin: $id('pj-c-sa').value, sign: $id('pj-c-ss').value, repeat: $id('pj-c-sr').value, auto: $id('pj-c-sauto').checked }, tpl: tpl, cc: ccs } }).then(function (r) { S.cfg = r.cfg; toast('Pengaturan tersimpan', 'success'); closeOv(); })
         .catch(function (e) { btn.disabled = false; toast(e.message, 'error', 6000); });
     };
   }
