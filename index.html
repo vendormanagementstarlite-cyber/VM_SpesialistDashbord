@@ -6089,18 +6089,20 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 })();
 </script>
 <style id="sgx-one">.sgv-simple{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:8px}.sgv-simple>p{margin:0!important;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgv-simple>.btn{flex:none;white-space:nowrap;margin:0!important;padding-left:12px;padding-right:12px}@media(max-width:560px){.sgv-simple>p{display:none}.sgv-simple>.btn{flex:1 1 0;min-width:0;justify-content:center;padding-left:8px;padding-right:8px;font-size:12px}.sgv-simple>.btn i{display:none}}</style><style id="sgx-two">@media(max-width:560px){.sg-bar{flex-wrap:wrap!important;row-gap:6px!important;align-items:center!important}.sg-bar>span:first-child,.sg-bar #sg-bar-txt{flex:1 1 100%!important;order:-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;text-align:left}.sg-bar>.btn,.sg-bar>button{flex:1 1 0!important;min-width:0;justify-content:center;white-space:nowrap}}.sgx-hd>span:first-child{display:none}.sgx-hd{margin-top:10px}.sgx-t{font-size:14.5px;font-weight:800;letter-spacing:-.01em;line-height:1.3;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgx-s{font-size:11.5px;line-height:1.35;margin:1px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgx-note{margin:10px 0 0;padding:4px 10px;border-radius:10px;background:rgba(148,163,184,.14);font-size:12px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:calc(2.9em + 8px)}.sgx-note i{color:#f59e0b;margin-right:6px}.sg-banner{padding-top:8px;padding-bottom:8px}.sgv-simple{margin-top:8px}.sgv-simple:empty{display:none!important}.sgv-simple{padding:6px 8px!important}.sgv-simple>.btn{flex:1 1 0!important;justify-content:center}.sgs-card.off{padding-top:8px!important;padding-bottom:8px!important;align-items:center}.sgs-card.off>div{display:flex;align-items:baseline;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}.sgs-card.off small{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}@media(max-width:560px){.sgs-card.off small{display:none}}</style><script>
-/* ===== Kelompok mitra (Tier 1 & Inner City) di Info Perseroan ===== */
+/* ===== Kelompok mitra (Tier 1 & Inner City) di Info Perseroan — disimpan di database, diatur lewat Edit ===== */
 (function () {
   'use strict';
   var INNER = ['PT DESNARUM JAYA AKASHA', 'PT DUTA ANUGRAH DAMAI SEJAHTERA', 'PT KASIH RAJAWALI SEJAHTERA', 'PT KRESA UTAMA MANDIRI', 'PT LINGKUP TOTAL TECHNOLOGY', 'PT LENTERA DIGITAL NUSANTARA', 'PT PANCA BASWARA SAKTI', 'PT PUTRA MALIK SEJAHTERA', 'PT TUJUH SINAR ABADI', 'CV TRIZA PRATAMA', 'PT SARANA MANDIRI USAHA UNGGUL', 'PT SALWA CITRA MANDIRI', 'PT PERSONEL ALIH DAYA', 'PT NURIZ BERKAH ABADI', 'PT MATERIAL SUPPLY INDONESIA', 'PT DAPOER POESAT NOESANTARA GROUP', 'CV CAHAYA DUA PUTRA', 'PT BERATHI', 'PT ARIOSY SADIA RESWARA', 'PT TELKOM AKSES', 'PT JARING SOLUSI PERSADA', 'PT METRO DUTA SELARAS', 'PT MIGE TAMA SINERGI', 'PT DELAPAN UNSUR INTI TAMA', 'PT FANIZ AMANAT BERSAMA', 'PT AZZAHRA RAJAWALI MAKMUR', 'PT FAJAR MITRA KRIDA ABADI', 'PT KHATULISTIWA JARINGAN NUSATECH', 'PT DWI PILAR PRATAMA', 'PT ERAJAYA MAKMUR PERKASA', 'PT BERKAH SERIKAT MANDIRI', 'PT IDKO ECO JAYA ENERGI', 'PT RAFA TEKNOLOGI SOLUSI', 'PT KEDIREN NET MEDIA BLORA', 'PT SARANA GUNA MANDIRI', 'PT GENZ PERSADA INDONESIA'];
   var inti = function (v) { return String(v || '').toUpperCase().replace(/[.,()]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(PT|CV)\s+/, '').trim(); };
-  var INNER_K = INNER.map(inti), memo = {}, tier = null, loading = false;
-  function inner(S) {
+  var INNER_K = INNER.map(inti), memo = {};
+  var K = { mode: '', t1: {}, inner: {}, loading: false, lastAdd: 0 };   /* mode: 'db' = tersimpan di database · 'lama' = cadangan (daftar tetap) bila worker belum diperbarui */
+  function innerLama(S) {
     var k = inti(S.nama); if (!k) return false; if (k in memo) return memo[k];
     var k2 = inti(S.short);
     return (memo[k] = INNER_K.some(function (a) { return a === k || (k2 && a === k2) || (a.length >= 6 && k.indexOf(a) >= 0); }));
   }
-  function t1(S) { return !!(tier && tier[S.row]); }
+  function inner(S) { return K.mode === 'db' ? !!K.inner[S.row] : innerLama(S); }
+  function t1(S) { return !!K.t1[S.row]; }
   window.kelMatch = function (S, f) {
     var a = t1(S), b = inner(S);
     return f === 't1' ? a : f === 'inner' ? b : f === 'both' ? a && b : f === 'any' ? a || b : f === 'none' ? !a && !b : true;
@@ -6118,12 +6120,21 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       PS_COLS.splice(at + 1, 0, { key: 'kel', label: 'Kelompok', sortVal: function (b) { return window.kelText(b); }, td: function (b) { return '<td class="px-3 py-3">' + chips(b) + '</td>'; } });
     }
   } catch (e) { }
-  function load() {
-    if (tier || loading || typeof PS_CF === 'undefined') return;
-    loading = true;
-    PS_CF.call('ps.tier', {}).then(function (r) {
-      tier = {}; ((r && r.items) || []).forEach(function (x) { if (x && x.tier) tier[x.source_row] = String(x.tier); });
-    }, function () { tier = {}; }).then(function () { loading = false; try { applyPerseroanFilters(false); } catch (e) { } try { if (window.pjOnKel) window.pjOnKel(); } catch (e) { } });
+  function refresh() { try { applyPerseroanFilters(false); } catch (e) { } try { if (window.pjOnKel) window.pjOnKel(); } catch (e) { } }
+  function load(force) {
+    if ((K.mode || K.loading) && !force) return;
+    if (typeof PS_CF === 'undefined') return;
+    K.loading = true;
+    PS_CF.call('ps.kel', {}).then(function (r) {
+      K.t1 = {}; K.inner = {};
+      ((r && r.t1) || []).forEach(function (x) { K.t1[x] = 1; });
+      ((r && r.inner) || []).forEach(function (x) { K.inner[x] = 1; });
+      K.mode = 'db';
+    }, function () {   /* worker belum diperbarui → pakai cara lama (Tier 1 dari database, Inner City dari daftar tetap) */
+      return PS_CF.call('ps.tier', {}).then(function (r) {
+        K.t1 = {}; ((r && r.items) || []).forEach(function (x) { if (x && x.tier) K.t1[x.source_row] = 1; }); K.mode = 'lama';
+      }, function () { K.t1 = {}; K.mode = 'lama'; });
+    }).then(function () { K.loading = false; refresh(); });
   }
   window.kelLoad = load;
   try {
@@ -6131,6 +6142,83 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     renderPerseroanPage = window.renderPerseroanPage = function () { load(); return rp.apply(this, arguments); };
   } catch (e) { }
   try { var f = psAllFill; if (typeof f === 'function') f(); } catch (e) { }
+
+  /* ---------- kotak Tier 1 / Inner City di form Edit & Tambah Info Perseroan ---------- */
+  function kelBox(row) {
+    var t = row ? !!K.t1[row] : false, i = row ? !!K.inner[row] : false;
+    var cls = 'flex items-center gap-2 text-xs font-semibold cursor-pointer';
+    return '<div id="kel-box" class="mt-4 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40">' +
+      '<div class="text-[11px] font-bold text-slate-500 mb-2"><i class="fa-solid fa-layer-group mr-1"></i>Kelompok mitra</div>' +
+      '<div class="flex flex-wrap gap-x-6 gap-y-2">' +
+      '<label class="' + cls + '"><input type="checkbox" id="kel-t1" data-o="' + (t ? 1 : 0) + '"' + (t ? ' checked' : '') + '> Tier 1</label>' +
+      '<label class="' + cls + '"><input type="checkbox" id="kel-inner" data-o="' + (i ? 1 : 0) + '"' + (i ? ' checked' : '') + '> Inner City</label>' +
+      '</div><p class="text-[10px] text-slate-400 mt-2">Disimpan di database Info Perseroan, dipakai untuk filter dan kolom Kelompok.</p></div>';
+  }
+  function kelState() {
+    var a = document.getElementById('kel-t1'), b = document.getElementById('kel-inner'); if (!a || !b) return null;
+    return { t1: a.checked, inner: b.checked, ch: (a.checked ? 1 : 0) !== Number(a.dataset.o) || (b.checked ? 1 : 0) !== Number(b.dataset.o) };
+  }
+  function kelInject(row) {
+    try {
+      if (K.mode !== 'db' || REC.sheet !== 'perseroan') return;
+      var body = document.getElementById('rec-body'); if (!body || document.getElementById('kel-box')) return;
+      body.insertAdjacentHTML('beforeend', kelBox(row));
+      ['kel-t1', 'kel-inner'].forEach(function (id) { var el = document.getElementById(id); if (el) el.addEventListener('change', function () { try { var d = document.getElementById('rec-dirty'), k = kelState(); if (d && k && k.ch && /Belum ada perubahan|Isi kolom/.test(d.textContent)) d.innerHTML = '<i class="fa-solid fa-circle text-amber-500 text-[7px] mr-1 align-middle"></i>Kelompok mitra diubah'; } catch (e) { } }); });
+    } catch (e) { }
+  }
+  function kelApply(row, st) {
+    if (st.t1) K.t1[row] = 1; else delete K.t1[row];
+    if (st.inner) K.inner[row] = 1; else delete K.inner[row];
+    refresh();
+  }
+  function kelSave(row, st) { return PS_CF.call('ps.kel.set', { row: row, t1: st.t1, inner: st.inner }).then(function () { kelApply(row, st); }); }
+  /* Edit */
+  try {
+    var oe = openRecEdit;
+    openRecEdit = window.openRecEdit = async function () {
+      var r = await oe.apply(this, arguments);
+      try { if (REC.sheet === 'perseroan' && REC.snap && REC.snap.row) { if (K.mode !== 'db') await new Promise(function (ok) { var n = 0, t = setInterval(function () { if (K.mode || ++n > 40) { clearInterval(t); ok(); } }, 100); }); kelInject(REC.snap.row); } } catch (e) { }
+      return r;
+    };
+    var se = saveRecEdit;
+    saveRecEdit = window.saveRecEdit = async function () {
+      var st = (REC.sheet === 'perseroan' && K.mode === 'db') ? kelState() : null;
+      if (!st || !st.ch) return se.apply(this, arguments);
+      if (REC.busy || !REC.snap) return;
+      var row = REC.snap.row, dataChanged = Object.keys(recChanges()).length > 0;
+      try {
+        recBusy(true, 'Menyimpan…');
+        await kelSave(row, st);
+      } catch (e) { recBusy(false); return recError('Kelompok mitra gagal disimpan: ' + e.message); }
+      recBusy(false);
+      if (dataChanged) return se.apply(this, arguments);   /* data lain ikut disimpan lewat jalur lama */
+      closeRecModal();
+      try { showToast('Kelompok mitra tersimpan', 'success'); } catch (e) { }
+    };
+  } catch (e) { }
+  /* Tambah */
+  try {
+    var oc = callApi;
+    callApi = window.callApi = async function (b, k) {
+      var r = await oc.apply(this, arguments);
+      try { if (b === 'rows.append' && k && k.sheet === 'perseroan' && r && r.row) K.lastAdd = r.row; } catch (e) { }
+      return r;
+    };
+    var oa = openRecAdd;
+    openRecAdd = window.openRecAdd = async function (b) {
+      var r = await oa.apply(this, arguments);
+      try { if (b === 'perseroan') { if (K.mode !== 'db') await new Promise(function (ok) { var n = 0, t = setInterval(function () { if (K.mode || ++n > 40) { clearInterval(t); ok(); } }, 100); }); kelInject(0); } } catch (e) { }
+      return r;
+    };
+    var sa = saveRecAdd;
+    saveRecAdd = window.saveRecAdd = async function () {
+      var st = (REC.sheet === 'perseroan' && K.mode === 'db') ? kelState() : null;
+      K.lastAdd = 0;
+      var r = await sa.apply(this, arguments);
+      try { if (st && (st.t1 || st.inner) && K.lastAdd) { var row = K.lastAdd; await kelSave(row, st); try { showToast('Kelompok mitra tersimpan', 'success'); } catch (e) { } } } catch (e) { try { showToast('Mitra tersimpan, tetapi kelompok gagal disimpan: ' + e.message, 'error', 8000); } catch (x) { } }
+      return r;
+    };
+  } catch (e) { }
 })();
 </script>
 <style id="pj-css">
