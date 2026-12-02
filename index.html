@@ -6298,19 +6298,11 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var sec = document.createElement('section');
     sec.id = 'view-perjanjian'; sec.className = 'tab-view space-y-5 hidden';
     sec.innerHTML = '<div id="pj-toolbar" class="pj-tb"><button class="btn btn-ghost" id="pj-addbtn" title="Tambah mitra baru" aria-label="Tambah mitra"><i class="fa-solid fa-plus"></i></button><button class="btn btn-ghost" id="pj-reload" title="Sync: ambil data terbaru dari sheet Acrobatic Law" aria-label="Sync"><i class="fa-solid fa-rotate"></i></button><button class="btn btn-ghost" id="pj-logbtn" title="Log: riwayat perubahan, email, dan generate" aria-label="Log"><i class="fa-solid fa-clock-rotate-left"></i></button><button class="btn btn-ghost" id="pj-cfgbtn" title="Pengaturan" aria-label="Pengaturan"><i class="fa-solid fa-gear"></i></button></div>' +
-      '<div class="glass-panel rounded-2xl p-4"><div class="pj-fbar"><div class="pj-ctl">' +
+      '<div class="glass-panel rounded-2xl p-4"><div class="pj-ctl">' +
       '<div class="pj-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" class="field w-full" id="pj-q" placeholder="Cari mitra, direksi, email, kota…"></div>' +
-      '<button class="pj-freset" id="pj-freset" hidden title="Hapus semua filter"><i class="fa-solid fa-xmark"></i> Reset filter</button>' +
-      '<span class="pj-badge" id="pj-badge">0 Baris</span></div>' +
-      '<div class="pj-fchips" id="pj-fchips"></div>' +
-      '<div class="pj-fsel">' +
-      '<select class="field" id="pj-f-jenis" title="Dokumen"></select>' +
-      '<select class="field" id="pj-f-st" title="Status dokumen"></select>' +
-      '<select class="field" id="pj-f-sd" title="Status data mitra"></select>' +
-      '<select class="field" id="pj-f-kel" title="Kelompok"></select>' +
-      '<select class="field" id="pj-f-link" title="Link dokumen"></select>' +
-      '<select class="field" id="pj-f-pic" title="PIC"></select>' +
-      '</div></div></div>' +
+      '<select class="field" id="pj-f-all" title="Filter status dan kelompok"></select>' +
+      '<button class="pj-freset" id="pj-freset" hidden title="Hapus filter"><i class="fa-solid fa-xmark"></i> Reset</button>' +
+      '<span class="pj-badge" id="pj-badge">0 Baris</span></div></div>' +
       '<div class="glass-panel rounded-2xl overflow-hidden"><div id="pj-bulk" class="pj-bulk" hidden></div>' +
       '<div class="pj-tablewrap"><table class="pj-table"><thead><tr id="pj-thead"></tr></thead><tbody id="pj-tbody"><tr><td colspan="40"><div class="pj-load"><span class="pj-spin"></span> Memuat data…</div></td></tr></tbody></table></div>' +
       '<div class="pj-pager"><span id="pj-count"></span><span class="pg" id="pj-pager"></span></div></div>';
@@ -6320,7 +6312,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     $id('pj-addbtn').onclick = openAdd;
     $id('pj-logbtn').onclick = function () { openLog(''); };
     $id('pj-q').oninput = function () { S.f.q = this.value; S.page = 1; render(); };
-    ['jenis', 'st', 'sd', 'kel', 'link', 'pic'].forEach(function (k) { $id('pj-f-' + k).onchange = function () { S.f[k] = this.value; S.f.quick = S.f.quick === 'todo' ? '' : S.f.quick; S.page = 1; render(); }; });
+    $id('pj-f-all').onchange = function () { var v = this.value, i = v.indexOf(':'); S.f.jenis = S.f.st = S.f.sd = S.f.kel = S.f.link = S.f.pic = S.f.quick = ''; if (v) S.f[v.slice(0, i)] = v.slice(i + 1); S.page = 1; render(); };
     $id('pj-freset').onclick = function () { S.f = { q: '', jenis: '', st: '', sd: '', kel: '', link: '', pic: '', quick: '' }; $id('pj-q').value = ''; S.page = 1; render(); };
     try { var sv = JSON.parse(sessionStorage.getItem('pj_f') || 'null'); if (sv && typeof sv === 'object') { Object.keys(S.f).forEach(function (k) { if (typeof sv[k] === 'string') S.f[k] = sv[k]; }); $id('pj-q').value = S.f.q; } } catch (e) { }
     fillAll();
@@ -6394,21 +6386,20 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     ['done', 'Selesai', function (it) { return !needAction(it); }]
   ];
   function fillAll() {
-    if (!$id('pj-f-jenis')) return;
-    var opt = function (a, cur) { return a.map(function (x) { return '<option value="' + E(x[0]) + '"' + (x[0] === cur ? ' selected' : '') + '>' + E(x[1]) + '</option>'; }).join(''); };
-    var put = function (k, a) { var el = $id('pj-f-' + k); el.innerHTML = opt(a, S.f[k]); el.value = S.f[k]; el.className = 'field' + (S.f[k] ? ' on' : ''); };
-    put('jenis', [['', 'Semua dokumen'], ['SPK_MS', 'SPK MS'], ['PKS_MS', 'PKS MS'], ['PKS_PJ', 'PKS PJ']]);
-    put('st', [['', 'Semua status'], ['__empty', '(kosong)']].concat(ST.map(function (s) { return [s, s]; })));
-    put('sd', [['', 'Data mitra: semua'], ['Belum Diminta', 'Belum Diminta'], ['Diminta', 'Diminta'], ['Lengkap', 'Lengkap']]);
-    put('kel', [['', 'Semua kelompok'], ['inner', 'Inner City'], ['t1', 'Tier 1'], ['both', 'Inner City + Tier 1'], ['none', 'Di luar keduanya']]);
-    put('link', [['', 'Link: semua'], ['full', 'Link lengkap'], ['miss', 'Link belum ada']]);
-    put('pic', [['', 'Semua PIC']].concat((S.pics || []).map(function (p) { return [p, p]; })));
-  }
-  function renderChips() {
-    var el = $id('pj-fchips'); if (!el) return;
+    var el = $id('pj-f-all'); if (!el) return;
+    var cur = ''; ['quick', 'st', 'jenis', 'sd', 'kel', 'link', 'pic'].some(function (k) { if (S.f[k]) { cur = k + ':' + S.f[k]; return true; } });
+    var g = function (t, a) { return '<optgroup label="' + t + '">' + a.map(function (x) { return '<option value="' + E(x[0]) + '">' + E(x[1]) + '</option>'; }).join('') + '</optgroup>'; };
     var base = visible(true);
-    el.innerHTML = QCH.map(function (c) { var n = base.filter(c[2]).length; return '<button class="pj-chipf' + (S.f.quick === c[0] ? ' on' : '') + '" data-qc="' + c[0] + '">' + E(c[1]) + ' <b>' + n + '</b></button>'; }).join('');
-    el.querySelectorAll('[data-qc]').forEach(function (b) { b.onclick = function () { S.f.quick = b.getAttribute('data-qc'); S.page = 1; render(); }; });
+    var qa = QCH.filter(function (c) { return c[0]; }).map(function (c) { return ['quick:' + c[0], c[1] + ' (' + base.filter(c[2]).length + ')']; });
+    el.innerHTML = '<option value="">Semua status & kelompok</option>' +
+      g('Perlu perhatian', qa) +
+      g('Status dokumen', [['st:__empty', '(kosong)']].concat(ST.map(function (s) { return ['st:' + s, s]; }))) +
+      g('Dokumen', [['jenis:SPK_MS', 'SPK MS'], ['jenis:PKS_MS', 'PKS MS'], ['jenis:PKS_PJ', 'PKS PJ']]) +
+      g('Data mitra', [['sd:Belum Diminta', 'Belum Diminta'], ['sd:Diminta', 'Diminta'], ['sd:Lengkap', 'Lengkap']]) +
+      g('Kelompok', [['kel:inner', 'Inner City'], ['kel:t1', 'Tier 1'], ['kel:both', 'Inner City + Tier 1'], ['kel:none', 'Di luar keduanya']]) +
+      g('Link', [['link:full', 'Link lengkap'], ['link:miss', 'Link belum ada']]) +
+      ((S.pics || []).length ? g('PIC', S.pics.map(function (p) { return ['pic:' + p, p]; })) : '');
+    el.value = cur; el.className = 'field' + (cur ? ' on' : '');
   }
   function filterActive() { var f = S.f; return !!(f.q.trim() || f.jenis || f.st || f.sd || f.kel || f.link || f.pic || f.quick); }
   function render() {
@@ -6440,7 +6431,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
         '<td onclick="event.stopPropagation()"><button class="pj-ic" data-edit="' + E(id) + '" title="Buka detail" aria-label="Buka detail"><i class="fa-solid fa-pen"></i></button></td></tr>';
     });
     $id('pj-badge').textContent = (filterActive() ? tot + ' dari ' + S.items.length : tot) + ' Baris';
-    $id('pj-freset').hidden = !filterActive(); fillAll(); renderChips();
+    $id('pj-freset').hidden = !filterActive(); fillAll();
     try { sessionStorage.setItem('pj_f', JSON.stringify(S.f)); } catch (e) { }
     $id('pj-pager').innerHTML = pages > 1 ? '<button class="pj-btn" id="pj-pg-p"' + (S.page <= 1 ? ' disabled' : '') + '>‹</button><span>Hal ' + S.page + ' / ' + pages + '</span><button class="pj-btn" id="pj-pg-n"' + (S.page >= pages ? ' disabled' : '') + '>›</button>' : '';
     if ($id('pj-pg-p')) { $id('pj-pg-p').onclick = function () { S.page--; render(); }; $id('pj-pg-n').onclick = function () { S.page++; render(); }; }
