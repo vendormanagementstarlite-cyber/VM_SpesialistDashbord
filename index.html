@@ -6734,7 +6734,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var h = hdr('<i class="fa-solid fa-paper-plane"></i> Kirim email', single ? E(val(it0, C.NAMA)) : ids.length + ' mitra dipilih · satu email per mitra') +
       '<div class="pj-field"><label>Jenis email</label><div class="pj-opts" id="pj-m-kind">' + Object.keys(KIND).map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + KIND[k] + '</div>'; }).join('') + '</div></div>' +
       '<div class="pj-field" id="pj-m-jw"><label>Dokumen</label><div class="pj-opts" id="pj-m-jenis">' + JK.map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + JN[k].label + '</div>'; }).join('') + '</div></div>' +
-      '<div class="pj-field" id="pj-m-aw"><label>Lampiran</label><div class="pj-opts" id="pj-m-att"><div class="pj-opt" data-k="pdf">PDF dari link dokumen</div><div class="pj-opt" data-k="docx">Word (.docx)</div><div class="pj-opt" data-k="link">Tautan Drive saja</div><div class="pj-opt" data-k="none">Tanpa lampiran</div></div><label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="pj-m-alink"> Sertakan juga link Drive di isi email</label></div>' +
+      '<div class="pj-field" id="pj-m-aw"><label>Lampiran</label><div class="pj-opts" id="pj-m-att"><div class="pj-opt" data-k="pdf">PDF dari link dokumen</div><div class="pj-opt" data-k="docx">Word (.docx)</div><div class="pj-opt" data-k="link">Tautan Drive saja</div><div class="pj-opt" data-k="none">Tanpa lampiran</div></div><label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;cursor:pointer"><input type="checkbox" id="pj-m-alink"> Sertakan juga link Drive di isi email (Word otomatis disertai link)</label></div>' +
       '<div class="pj-field"><label id="pj-m-tol">Penerima (To)</label><input class="pj-in" id="pj-m-to" placeholder="otomatis"></div>' +
       '<div class="pj-field"><label>CC (bawaan dari Pengaturan, bisa diubah · pisahkan dengan ;)</label><input class="pj-in" id="pj-m-cc" placeholder="opsional"></div>' +
       '<div class="pj-field"><label>Subjek</label><input class="pj-in" id="pj-m-sub"></div>' +
@@ -6759,7 +6759,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     }
     ov.querySelectorAll('#pj-m-kind .pj-opt').forEach(function (o) { o.onclick = function () { st.kind = o.dataset.k; if (st.kind === 'admin') { st.attach = 'docx'; if ($id('pj-m-alink')) $id('pj-m-alink').checked = true; } else if (st.attach === 'docx') { st.attach = 'pdf'; if ($id('pj-m-alink')) $id('pj-m-alink').checked = false; } paint(); tpl(); toInfo(); }; });
     ov.querySelectorAll('#pj-m-jenis .pj-opt').forEach(function (o) { o.onclick = function () { st.jenis = o.dataset.k; paint(); }; });
-    ov.querySelectorAll('#pj-m-att .pj-opt').forEach(function (o) { o.onclick = function () { st.attach = o.dataset.k; paint(); }; });
+    ov.querySelectorAll('#pj-m-att .pj-opt').forEach(function (o) { o.onclick = function () { st.attach = o.dataset.k; if (st.attach === 'docx' && $id('pj-m-alink')) $id('pj-m-alink').checked = true; paint(); }; });
     paint(); tpl(); toInfo(); if (st.kind === 'admin' && $id('pj-m-alink')) $id('pj-m-alink').checked = true;
     function items() {
       var to = $id('pj-m-to').value, cc = $id('pj-m-cc').value.split(/[;,\s]+/).filter(Boolean);
