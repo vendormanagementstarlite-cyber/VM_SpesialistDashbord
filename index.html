@@ -7063,6 +7063,12 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 #view-fumitra .fu-t th{position:sticky;top:0;background:var(--pj-bg2);text-align:left;padding:9px 10px;font-size:11px;color:var(--pj-mute);font-weight:700;border-bottom:1px solid var(--pj-line);white-space:nowrap}
 #view-fumitra .fu-t td{padding:9px 10px;border-bottom:1px solid var(--pj-line);vertical-align:middle;color:var(--pj-ink)}
 #view-fumitra .fu-t tr:hover td{background:var(--pj-bg2)}
+#view-fumitra .fu-t tr.fu-has td:first-child{box-shadow:inset 3px 0 0 var(--pj-ok)}
+#view-fumitra .fu-t tr.fu-nofile td{opacity:.62}
+#view-fumitra .fu-t tr.fu-nofile td:nth-child(7){opacity:1}
+#view-fumitra .fu-att-ok{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--pj-ok);color:var(--pj-ok);background:transparent;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+#view-fumitra .fu-att-no{border:1px dashed var(--pj-line);color:var(--pj-mute);background:transparent;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+#view-fumitra .pj-btn[disabled]{opacity:.45;cursor:not-allowed}
 #view-fumitra .fu-t td.ck,#view-fumitra .fu-t th.ck{width:34px;text-align:center}
 #view-fumitra .fu-nm b{display:block;font-weight:800}
 #view-fumitra .fu-nm small,#view-fumitra .fu-mute{color:var(--pj-mute);font-size:11px}
@@ -7113,7 +7119,9 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 
   function isMain() { try { return !!currentUser && currentUser.role === 'owner' && /hasanudin/i.test(String(currentUser.username || '') + ' ' + String(currentUser.name || '')); } catch (e) { return false; } }
   function isDone(it) { return /^done$/i.test(it.status); }
-  function ready(it) { return !isDone(it) && it.emails.length && it.files.length; }
+  function hasFile(it) { return it.files.length > 0; }
+  function canSend(it) { return hasFile(it) && it.emails.length > 0; }   // hanya mitra yang sudah ada lampiran (dan email) yang bisa diemail
+  function ready(it) { return !isDone(it) && canSend(it); }
   function fsize(b) { b = Number(b) || 0; return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
 
   /* ---------- kerangka ---------- */
@@ -7141,7 +7149,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     $id('fu-pic').onchange = function () { S.f.pic = this.value; S.page = 1; render(); };
     $id('fu-reg').onchange = function () { S.f.reg = this.value; S.page = 1; render(); };
     $id('fu-st').onchange = function () { S.f.st = this.value; S.page = 1; render(); };
-    $id('fu-all').onchange = function () { var on = this.checked; pageRows().forEach(function (it) { if (on) S.sel[it.row] = 1; else delete S.sel[it.row]; }); render(); };
+    $id('fu-all').onchange = function () { var on = this.checked; pageRows().forEach(function (it) { if (on && canSend(it)) S.sel[it.row] = 1; else delete S.sel[it.row]; }); render(); };
   }
   function mountNav() {
     if ($id('nav-fumitra')) return;
@@ -7193,8 +7201,9 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       if (f.kpi === 'ready' && !ready(it)) return false;
       if (f.kpi === 'nomail' && it.emails.length) return false;
       if (f.kpi === 'nofile' && it.files.length) return false;
+      if (f.kpi === 'file' && !it.files.length) return false;
       return true;
-    });
+    }).sort(function (a, b) { return (hasFile(b) - hasFile(a)) || (Number(a.no) || 0) - (Number(b.no) || 0); });   // yang ada lampiran di atas
   }
   function pageRows() { var v = visible(), a = (S.page - 1) * S.per; return v.slice(a, a + S.per); }
 
@@ -7203,7 +7212,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     if (!$id('fu-tbody')) return;
     var all = S.items, v = visible(), pages = Math.max(1, Math.ceil(v.length / S.per));
     if (S.page > pages) S.page = pages;
-    var k = [['', 'Semua', all.length], ['ready', 'Siap kirim', all.filter(ready).length], ['nomail', 'Tanpa email', all.filter(function (x) { return !x.emails.length; }).length], ['nofile', 'Tanpa lampiran', all.filter(function (x) { return !x.files.length; }).length]];
+    var k = [['', 'Semua', all.length], ['file', 'Ada lampiran', all.filter(hasFile).length], ['ready', 'Siap kirim', all.filter(ready).length], ['nomail', 'Tanpa email', all.filter(function (x) { return !x.emails.length; }).length], ['nofile', 'Tanpa lampiran', all.filter(function (x) { return !x.files.length; }).length]];
     var done = all.filter(isDone).length;
     $id('fu-kpi').innerHTML = k.map(function (x) { return '<button data-k="' + x[0] + '" class="' + (S.f.kpi === x[0] ? 'on' : '') + '"><b>' + x[2] + '</b> ' + x[1] + '</button>'; }).join('') +
       '<button disabled style="cursor:default"><b class="fu-ok">' + done + '</b> Done · <b>' + (all.length - done) + '</b> belum</button>' + (S.quota != null ? '<button disabled style="cursor:default" title="Sisa kuota email Google hari ini"><b>' + S.quota + '</b> kuota email</button>' : '');
@@ -7212,32 +7221,33 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var rows = pageRows();
     $id('fu-tbody').innerHTML = rows.length ? rows.map(function (it) {
       var em = it.emails.length ? '<span title="' + E(it.emails.join(', ')) + '">' + E(it.emails[0]) + (it.emails.length > 1 ? ' <span class="fu-mute">+' + (it.emails.length - 1) + '</span>' : '') + '</span>' : '<span class="fu-bad" title="Nama mitra tidak ditemukan / email kosong di Info Perseroan">Tidak ada</span>';
-      var fl = it.files.length ? '<button class="fu-link" data-files="' + it.row + '" title="' + E(it.files.map(function (id) { return (S.fmap[id] || {}).name || id; }).join('\n')) + '"><i class="fa-solid fa-paperclip"></i> ' + it.files.length + ' file</button>' : '<button class="fu-link fu-bad" data-files="' + it.row + '" title="Belum ada file yang namanya memuat nama mitra · klik untuk pilih manual">Pilih file</button>';
+      var fl = it.files.length ? '<button class="fu-att-ok" data-files="' + it.row + '" title="' + E(it.files.map(function (id) { return (S.fmap[id] || {}).name || id; }).join('\n')) + '\n(klik untuk lihat / ubah)"><i class="fa-solid fa-circle-check"></i> Ada lampiran' + (it.files.length > 1 ? ' (' + it.files.length + ')' : '') + '</button>' : '<button class="fu-att-no" data-files="' + it.row + '" title="Belum ada file di folder yang namanya memuat nama mitra · klik untuk pilih manual">Belum ada lampiran</button>';
+      var ok = canSend(it), why = !hasFile(it) ? 'Belum ada lampiran — tidak bisa diemail' : !it.emails.length ? 'Email mitra tidak ada di Info Perseroan' : 'Kirim FU ke mitra ini';
       var sts = ['', 'Done'], cur = it.status; if (cur && sts.indexOf(cur) < 0) sts.push(cur);
       var st = '<select class="fu-sel" data-st="' + it.row + '">' + sts.map(function (s) { return '<option value="' + E(s) + '"' + (s === cur ? ' selected' : '') + '>' + (s ? E(s) : 'Belum') + '</option>'; }).join('') + '</select>';
-      return '<tr><td class="ck"><input type="checkbox" data-ck="' + it.row + '"' + (S.sel[it.row] ? ' checked' : '') + '></td><td class="fu-mute">' + E(it.no) + '</td>' +
+      return '<tr class="' + (hasFile(it) ? 'fu-has' : 'fu-nofile') + '"><td class="ck"><input type="checkbox" data-ck="' + it.row + '"' + (S.sel[it.row] && ok ? ' checked' : '') + (ok ? '' : ' disabled title="' + E(why) + '"') + '></td><td class="fu-mute">' + E(it.no) + '</td>' +
         '<td class="fu-nm"><b>' + E(it.mitra) + '</b>' + (it.nama ? '<small>' + E(it.nama) + '</small>' : '<small class="fu-bad">Tidak ada di Info Perseroan</small>') + (it.remark ? '<small>' + E(it.remark) + '</small>' : '') + '</td>' +
         '<td>' + E(it.pic) + '</td><td>' + E(it.reg) + '</td><td>' + em + '</td><td>' + fl + '</td><td>' + st + '</td>' +
-        '<td><button class="pj-btn" data-send="' + it.row + '" style="padding:5px 9px" title="Kirim FU ke mitra ini"><i class="fa-solid fa-paper-plane"></i></button></td></tr>';
+        '<td><button class="pj-btn' + (ok ? ' pri' : '') + '" data-send="' + it.row + '" style="padding:5px 9px" title="' + E(why) + '"' + (ok ? '' : ' disabled') + '><i class="fa-solid fa-paper-plane"></i></button></td></tr>';
     }).join('') : '<tr><td colspan="9"><div class="pj-load">Tidak ada mitra yang sesuai filter.</div></td></tr>';
     var tb = $id('fu-tbody');
     tb.querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { if (c.checked) S.sel[c.dataset.ck] = 1; else delete S.sel[c.dataset.ck]; bulk(); }; });
     tb.querySelectorAll('[data-files]').forEach(function (b) { b.onclick = function () { openFiles(byRow(b.dataset.files)); }; });
     tb.querySelectorAll('[data-send]').forEach(function (b) { b.onclick = function () { openSend([byRow(b.dataset.send)]); }; });
     tb.querySelectorAll('[data-st]').forEach(function (s) { s.onchange = function () { setStatus(byRow(s.dataset.st), s.value, s); }; });
-    $id('fu-all').checked = rows.length > 0 && rows.every(function (it) { return S.sel[it.row]; });
+    var rs = rows.filter(canSend); $id('fu-all').checked = rs.length > 0 && rs.every(function (it) { return S.sel[it.row]; }); $id('fu-all').disabled = !rs.length;
     $id('fu-count').textContent = v.length ? ((S.page - 1) * S.per + 1) + '–' + Math.min(S.page * S.per, v.length) + ' dari ' + v.length : '';
     $id('fu-pager').innerHTML = pages > 1 ? '<button class="pj-btn" data-pg="-1"' + (S.page <= 1 ? ' disabled' : '') + '>‹</button><span style="align-self:center">' + S.page + ' / ' + pages + '</span><button class="pj-btn" data-pg="1"' + (S.page >= pages ? ' disabled' : '') + '>›</button>' : '';
     $id('fu-pager').querySelectorAll('[data-pg]').forEach(function (b) { b.onclick = function () { S.page += Number(b.dataset.pg); render(); }; });
     bulk();
   }
   function byRow(r) { return S.items.filter(function (x) { return String(x.row) === String(r); })[0]; }
-  function selected() { return S.items.filter(function (it) { return S.sel[it.row]; }); }
+  function selected() { return S.items.filter(function (it) { return S.sel[it.row] && canSend(it); }); }
   function bulk() {
     var b = $id('fu-bulk'), sel = selected();
     var nReady = visible().filter(ready).length;
     b.hidden = false;
-    b.innerHTML = (sel.length ? '<b>' + sel.length + ' dipilih</b><button class="pj-btn pri" id="fu-b-send"><i class="fa-solid fa-paper-plane"></i> Kirim FU</button><button class="pj-btn" id="fu-b-clr">Batal pilih</button>' : '<span class="fu-mute">Centang mitra untuk kirim massal.</span>') +
+    b.innerHTML = (sel.length ? '<b>' + sel.length + ' dipilih</b><button class="pj-btn pri" id="fu-b-send"><i class="fa-solid fa-paper-plane"></i> Kirim FU</button><button class="pj-btn" id="fu-b-clr">Batal pilih</button>' : '<span class="fu-mute">Centang mitra untuk kirim massal. Hanya mitra bertanda <b class="fu-ok">Ada lampiran</b> (dan punya email) yang bisa diemail.</span>') +
       (nReady ? '<button class="pj-btn" id="fu-b-ready" title="Pilih semua mitra (sesuai filter) yang belum Done, punya email dan lampiran"><i class="fa-solid fa-check-double"></i> Pilih ' + nReady + ' yang siap kirim</button>' : '');
     var x;
     if ((x = $id('fu-b-send'))) x.onclick = function () { openSend(selected()); };
@@ -7289,13 +7299,13 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     }
     $id('fu-fq').oninput = function () { q = this.value.trim(); draw(); };
     draw();
-    $id('fu-fok').onclick = function () { it.files = mine.slice(0, 10); closeOv(); render(); };
+    $id('fu-fok').onclick = function () { it.files = mine.slice(0, 10); if (!canSend(it)) delete S.sel[it.row]; closeOv(); render(); };
   }
 
   /* ---------- kirim ---------- */
   function openSend(list) {
-    list = (list || []).filter(Boolean);
-    if (!list.length) return;
+    list = (list || []).filter(Boolean).filter(canSend);
+    if (!list.length) return toast('Hanya mitra yang sudah ada lampiran dan email yang bisa diemail', 'error', 6000);
     var cfg = S.cfg || { cc: [], attach: 'both' };
     var noMail = list.filter(function (it) { return !it.emails.length; }), noFile = list.filter(function (it) { return !it.files.length; }), done = list.filter(isDone);
     var sendable = list.filter(function (it) { return it.emails.length && it.files.length; });
