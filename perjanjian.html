@@ -63,28 +63,80 @@ textarea{min-height:110px;resize:vertical}
     return '<div class="f"><label for="' + id + '">' + label + (req ? ' <i>*</i>' : '') + '</label><input type="text" id="' + id + '" value="' + E(value) + '"' + (ph ? ' placeholder="' + E(ph) + '"' : '') + (mode ? ' inputmode="' + mode + '"' : '') + ' autocomplete="off"></div>';
   }
 
-  /* gudang: bisa lebih dari satu (alamat + kota per gudang) */
-  function gdRow(a, k, n) {
+  /* gudang: bisa lebih dari satu; alamat harus lengkap (kota, provinsi, kode pos) + verifikasi otomatis */
+  var PROV = ['Aceh', 'Sumatera Utara', 'Sumatera Barat', 'Riau', 'Kepulauan Riau', 'Jambi', 'Sumatera Selatan', 'Bangka Belitung', 'Bengkulu', 'Lampung', 'DKI Jakarta', 'Banten', 'Jawa Barat', 'Jawa Tengah', 'DI Yogyakarta', 'Jawa Timur', 'Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur', 'Kalimantan Barat', 'Kalimantan Tengah', 'Kalimantan Selatan', 'Kalimantan Timur', 'Kalimantan Utara', 'Sulawesi Utara', 'Gorontalo', 'Sulawesi Tengah', 'Sulawesi Barat', 'Sulawesi Selatan', 'Sulawesi Tenggara', 'Maluku', 'Maluku Utara', 'Papua', 'Papua Barat', 'Papua Barat Daya', 'Papua Tengah', 'Papua Pegunungan', 'Papua Selatan'];
+  function gdGuess(a) { var low = String(a || '').toLowerCase(), pos = (String(a || '').match(/\b\d{5}\b/) || [''])[0], pv = ''; PROV.slice().sort(function (x, y) { return y.length - x.length; }).some(function (p) { if (low.indexOf(p.toLowerCase()) >= 0) { pv = p; return true; } }); return { pos: pos, prov: pv }; }
+  function gdRow(g, n) {
+    var gs = gdGuess(g.alamat);
     return '<div class="gd" style="border:1px solid var(--line,#d9e0ec);border-radius:12px;padding:12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="gd-n" style="font-size:13px">Gudang ' + n + '</b><button type="button" data-gd-del style="border:0;background:none;color:#b42318;font-weight:600;cursor:pointer;font-size:12.5px"' + (n === 1 ? ' hidden' : '') + '>Hapus</button></div>' +
-      '<div class="f"><label>Alamat gudang <i>*</i></label><textarea class="gd-a" style="min-height:70px">' + E(a) + '</textarea></div>' +
-      '<div class="f"><label>Kota gudang <i>*</i></label><input type="text" class="gd-k" value="' + E(k) + '" autocomplete="off"></div></div>';
+      '<div class="f"><label>Alamat lengkap <i>*</i></label><textarea class="gd-a" style="min-height:70px" placeholder="Nama jalan, nomor, RT/RW, kelurahan, kecamatan">' + E(g.alamat) + '</textarea></div>' +
+      '<div class="grid"><div class="f"><label>Kota / Kabupaten <i>*</i></label><input type="text" class="gd-k" value="' + E(g.kota) + '" autocomplete="off"></div>' +
+      '<div class="f"><label>Provinsi <i>*</i></label><select class="gd-p"><option value="">Pilih provinsi</option>' + PROV.map(function (p) { return '<option' + (p === (g.prov || gs.prov) ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="f"><label>Kode pos <i>*</i></label><input type="text" class="gd-z" inputmode="numeric" maxlength="5" value="' + E(g.pos || gs.pos) + '" placeholder="5 angka" autocomplete="off" style="max-width:160px"></div>' +
+      '<div class="gd-v" style="font-size:12.5px;margin-top:2px;color:#667085"></div></div>';
   }
   function gdBlock(x) {
     var L = (x.gudang_list && x.gudang_list.length) ? x.gudang_list : [{ alamat: x.gudang || '', kota: x.kota || '' }];
-    return '<fieldset id="gdbox"><legend>Gudang</legend><div id="gdlist">' + L.map(function (g, i) { return gdRow(g.alamat, g.kota, i + 1); }).join('') + '</div><button type="button" id="gdadd" style="border:1px dashed var(--blue,#2563eb);background:none;color:var(--blue,#2563eb);font-weight:700;border-radius:10px;padding:9px 14px;cursor:pointer;font-family:inherit">+ Tambah gudang</button><p class="sub" style="margin:8px 0 0">Isi lebih dari satu bila mitra memiliki beberapa gudang.</p></fieldset>';
+    return '<fieldset id="gdbox"><legend>Gudang</legend><div id="gdlist">' + L.map(function (g, i) { return gdRow(g, i + 1); }).join('') + '</div><button type="button" id="gdadd" style="border:1px dashed var(--blue,#2563eb);background:none;color:var(--blue,#2563eb);font-weight:700;border-radius:10px;padding:9px 14px;cursor:pointer;font-family:inherit">+ Tambah gudang</button><p class="sub" style="margin:8px 0 0">Isi alamat selengkap mungkin; sistem memeriksa alamat secara otomatis. Tambahkan gudang lain bila ada.</p></fieldset>';
+  }
+  function gdFull(a, k, pv, z) {
+    var parts = [a], low = a.toLowerCase();
+    if (k && low.indexOf(k.toLowerCase()) < 0) parts.push(k);
+    if (pv && low.indexOf(pv.toLowerCase()) < 0) parts.push(pv);
+    if (z && a.indexOf(z) < 0) parts.push(z);
+    return parts.join(', ');
+  }
+  var gdTimer = 0, gdQ = Promise.resolve();
+  function gdVerify(row) {
+    var a = row.querySelector('.gd-a').value.trim(), k = row.querySelector('.gd-k').value.trim(), p = row.querySelector('.gd-p').value, z = row.querySelector('.gd-z').value.trim(), v = row.querySelector('.gd-v');
+    row.dataset.verif = '';
+    var kurang = []; if (a.length < 15) kurang.push('alamat (min. 15 karakter)'); if (!/\d/.test(a)) kurang.push('nomor jalan / blok'); if (!k) kurang.push('kota'); if (!p) kurang.push('provinsi'); if (!/^\d{5}$/.test(z)) kurang.push('kode pos 5 angka');
+    if (kurang.length) { v.style.color = '#667085'; v.textContent = 'Lengkapi: ' + kurang.join(', '); return; }
+    v.style.color = '#667085'; v.textContent = 'Memeriksa alamat…';
+    var q = gdFull(a, k, p, z) + ', Indonesia', ctl = row.dataset.tk = String(Date.now());
+    gdQ = gdQ.then(function () { return new Promise(function (r) { setTimeout(r, 1100); }); }).then(function () {
+      if (row.dataset.tk !== ctl || !document.body.contains(row)) return;
+      var nm = function (qs) { return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&' + qs).then(function (r) { return r.json(); }).then(function (j) { return j && j.length > 0; }); };
+      var jalan = a.split(/[,\n]/)[0].replace(/\b(jl|jln)\.?\s/i, 'Jalan ').replace(/\b(no|nomor|blok)\.?\s*[\w\/-]+/ig, '').replace(/[\d\s\/-]+$/, '').trim();
+      var sisa = function () { return new Promise(function (r) { setTimeout(r, 1100); }); };
+      return nm('q=' + encodeURIComponent(q)).then(function (f1) {
+        if (row.dataset.tk !== ctl) return;
+        if (f1) { row.dataset.verif = 'ok'; v.style.color = '#067647'; v.textContent = '✓ Alamat ditemukan di peta'; return; }
+        return sisa().then(function () { return nm('q=' + encodeURIComponent(jalan + ', ' + k + ', ' + p + ', Indonesia')); }).then(function (f2) {
+          if (row.dataset.tk !== ctl) return;
+          if (f2) { row.dataset.verif = 'jalan'; v.style.color = '#067647'; v.textContent = '✓ Jalan dan kota ditemukan di peta (nomor tidak dapat dicek otomatis)'; return; }
+          return sisa().then(function () { return nm('postalcode=' + encodeURIComponent(z) + '&country=Indonesia'); }).then(function (f3) {
+            if (row.dataset.tk !== ctl) return;
+            if (f3) { row.dataset.verif = 'sebagian'; v.style.color = '#b54708'; v.textContent = '⚠ Kode pos dikenali, tetapi nama jalan belum terdeteksi. Periksa penulisan jalan dan kota.'; }
+            else { row.dataset.verif = 'belum'; v.style.color = '#b42318'; v.textContent = '⚠ Alamat belum ditemukan. Periksa kembali kota, provinsi, dan kode pos.'; }
+          });
+        });
+      });
+    }).catch(function () { if (row.dataset.tk === ctl) { row.dataset.verif = 'offline'; v.style.color = '#667085'; v.textContent = 'Pemeriksaan peta tidak tersedia saat ini; kelengkapan alamat tetap diperiksa.'; } });
   }
   function gdBind() {
     var box = document.getElementById('gdlist'); if (!box) return;
     var renum = function () { var rows = box.querySelectorAll('.gd'); rows.forEach(function (r, i) { r.querySelector('.gd-n').textContent = 'Gudang ' + (i + 1); r.querySelector('[data-gd-del]').hidden = rows.length === 1; }); };
-    document.getElementById('gdadd').onclick = function () { var n = box.querySelectorAll('.gd').length; if (n >= 10) return; box.insertAdjacentHTML('beforeend', gdRow('', '', n + 1)); renum(); };
+    var sched = function (e) { var r = e.target.closest && e.target.closest('.gd'); if (!r) return; clearTimeout(gdTimer); gdTimer = setTimeout(function () { gdVerify(r); }, 900); };
+    box.addEventListener('input', sched); box.addEventListener('change', sched);
+    document.getElementById('gdadd').onclick = function () { var n = box.querySelectorAll('.gd').length; if (n >= 10) return; box.insertAdjacentHTML('beforeend', gdRow({ alamat: '', kota: '' }, n + 1)); renum(); };
     box.onclick = function (e) { var b = e.target.closest && e.target.closest('[data-gd-del]'); if (!b) return; var r = b.closest('.gd'); if (box.querySelectorAll('.gd').length > 1) { r.remove(); renum(); } };
+    box.querySelectorAll('.gd').forEach(function (r) { if (r.querySelector('.gd-a').value.trim().length >= 15) gdVerify(r); });
   }
   function gdRead() {
-    var L = [].map.call(document.querySelectorAll('#gdlist .gd'), function (r) { return { alamat: r.querySelector('.gd-a').value.trim(), kota: r.querySelector('.gd-k').value.trim() }; });
-    var out = { list: L, miss: [], gudang: '', kota: '' };
-    L.forEach(function (g, i) { var n = L.length > 1 ? ' ' + (i + 1) : ''; if (!g.alamat) out.miss.push('Alamat gudang' + n); if (!g.kota) out.miss.push('Kota gudang' + n); });
-    if (L.length === 1) { out.gudang = L[0].alamat; out.kota = L[0].kota; }
-    else { out.gudang = L.map(function (g, i) { return (i + 1) + '. ' + g.alamat; }).join('\n'); out.kota = L.map(function (g) { return g.kota; }).join('\n'); }
+    var L = [].map.call(document.querySelectorAll('#gdlist .gd'), function (r) {
+      var a = r.querySelector('.gd-a').value.trim(), k = r.querySelector('.gd-k').value.trim(), p = r.querySelector('.gd-p').value, z = r.querySelector('.gd-z').value.trim();
+      return { a: a, k: k, p: p, z: z, verif: r.dataset.verif || '' };
+    });
+    var out = { list: [], miss: [], gudang: '', kota: '' };
+    L.forEach(function (g, i) {
+      var n = L.length > 1 ? ' ' + (i + 1) : '';
+      if (g.a.length < 15) out.miss.push('Alamat gudang' + n + ' (lengkap: jalan, nomor, kelurahan, kecamatan)'); else if (!/\d/.test(g.a)) out.miss.push('Nomor jalan / blok pada alamat gudang' + n);
+      if (!g.k) out.miss.push('Kota gudang' + n); if (!g.p) out.miss.push('Provinsi gudang' + n); if (!/^\d{5}$/.test(g.z)) out.miss.push('Kode pos gudang' + n + ' (5 angka)');
+      out.list.push({ alamat: gdFull(g.a, g.k, g.p, g.z), kota: g.k, verif: g.verif });
+    });
+    if (L.length === 1) { out.gudang = out.list[0].alamat; out.kota = out.list[0].kota; }
+    else { out.gudang = out.list.map(function (g, i) { return (i + 1) + '. ' + g.alamat; }).join('\n'); out.kota = out.list.map(function (g) { return g.kota; }).join('\n'); }
     return out;
   }
   function dataForm(d) {
