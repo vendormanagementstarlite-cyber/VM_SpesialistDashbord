@@ -62,6 +62,31 @@ textarea{min-height:110px;resize:vertical}
   function field(id, label, value, req, ph, mode) {
     return '<div class="f"><label for="' + id + '">' + label + (req ? ' <i>*</i>' : '') + '</label><input type="text" id="' + id + '" value="' + E(value) + '"' + (ph ? ' placeholder="' + E(ph) + '"' : '') + (mode ? ' inputmode="' + mode + '"' : '') + ' autocomplete="off"></div>';
   }
+
+  /* gudang: bisa lebih dari satu (alamat + kota per gudang) */
+  function gdRow(a, k, n) {
+    return '<div class="gd" style="border:1px solid var(--line,#d9e0ec);border-radius:12px;padding:12px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="gd-n" style="font-size:13px">Gudang ' + n + '</b><button type="button" data-gd-del style="border:0;background:none;color:#b42318;font-weight:600;cursor:pointer;font-size:12.5px"' + (n === 1 ? ' hidden' : '') + '>Hapus</button></div>' +
+      '<div class="f"><label>Alamat gudang <i>*</i></label><textarea class="gd-a" style="min-height:70px">' + E(a) + '</textarea></div>' +
+      '<div class="f"><label>Kota gudang <i>*</i></label><input type="text" class="gd-k" value="' + E(k) + '" autocomplete="off"></div></div>';
+  }
+  function gdBlock(x) {
+    var L = (x.gudang_list && x.gudang_list.length) ? x.gudang_list : [{ alamat: x.gudang || '', kota: x.kota || '' }];
+    return '<fieldset id="gdbox"><legend>Gudang</legend><div id="gdlist">' + L.map(function (g, i) { return gdRow(g.alamat, g.kota, i + 1); }).join('') + '</div><button type="button" id="gdadd" style="border:1px dashed var(--blue,#2563eb);background:none;color:var(--blue,#2563eb);font-weight:700;border-radius:10px;padding:9px 14px;cursor:pointer;font-family:inherit">+ Tambah gudang</button><p class="sub" style="margin:8px 0 0">Isi lebih dari satu bila mitra memiliki beberapa gudang.</p></fieldset>';
+  }
+  function gdBind() {
+    var box = document.getElementById('gdlist'); if (!box) return;
+    var renum = function () { var rows = box.querySelectorAll('.gd'); rows.forEach(function (r, i) { r.querySelector('.gd-n').textContent = 'Gudang ' + (i + 1); r.querySelector('[data-gd-del]').hidden = rows.length === 1; }); };
+    document.getElementById('gdadd').onclick = function () { var n = box.querySelectorAll('.gd').length; if (n >= 10) return; box.insertAdjacentHTML('beforeend', gdRow('', '', n + 1)); renum(); };
+    box.onclick = function (e) { var b = e.target.closest && e.target.closest('[data-gd-del]'); if (!b) return; var r = b.closest('.gd'); if (box.querySelectorAll('.gd').length > 1) { r.remove(); renum(); } };
+  }
+  function gdRead() {
+    var L = [].map.call(document.querySelectorAll('#gdlist .gd'), function (r) { return { alamat: r.querySelector('.gd-a').value.trim(), kota: r.querySelector('.gd-k').value.trim() }; });
+    var out = { list: L, miss: [], gudang: '', kota: '' };
+    L.forEach(function (g, i) { var n = L.length > 1 ? ' ' + (i + 1) : ''; if (!g.alamat) out.miss.push('Alamat gudang' + n); if (!g.kota) out.miss.push('Kota gudang' + n); });
+    if (L.length === 1) { out.gudang = L[0].alamat; out.kota = L[0].kota; }
+    else { out.gudang = L.map(function (g, i) { return (i + 1) + '. ' + g.alamat; }).join('\n'); out.kota = L.map(function (g) { return g.kota; }).join('\n'); }
+    return out;
+  }
   function dataForm(d) {
     var x = d.data || {};
     app.innerHTML = '<h1>Konfirmasi Data Mitra</h1><p class="sub">Mohon periksa data berikut dan lengkapi yang masih kosong untuk dokumen kerja sama (SPK MS, PKS MS, PKS PJ).</p><span class="mitra">' + E(d.mitra) + '</span>' +
@@ -69,17 +94,19 @@ textarea{min-height:110px;resize:vertical}
       (d.sudah ? '<div class="msg ok">Data sudah pernah dikirim (' + E(d.sudah) + '). Anda dapat memperbaikinya lalu kirim ulang.</div>' : '') +
       '<form id="frm" novalidate><fieldset><legend>Rekening pembayaran</legend>' + field('pemilik', 'Nama pemilik rekening', x.pemilik, 1, 'sesuai buku tabungan') +
       '<div class="grid">' + field('norek', 'Nomor rekening', x.norek, 1, 'angka saja', 'numeric') + field('bank', 'Nama bank', x.bank, 1, 'mis. BRI, Mandiri') + '</div>' + field('cabang', 'Cabang', x.cabang, 1) + '</fieldset>' +
-      '<fieldset><legend>Gudang</legend>' + '<div class="f"><label for="gudang">Alamat gudang <i>*</i></label><textarea id="gudang" style="min-height:80px">' + E(x.gudang) + '</textarea></div>' + field('kota', 'Kota gudang', x.kota, 1) + '</fieldset>' +
+      gdBlock(x) +
       '<fieldset><legend>Penandatangan dokumen</legend><div class="opts"><label class="opt' + (!x.wakil ? ' on' : '') + '"><input type="radio" name="wakil" value="0"' + (!x.wakil ? ' checked' : '') + '> Direksi: ' + E(d.direksi || '-') + '</label><label class="opt' + (x.wakil ? ' on' : '') + '"><input type="radio" name="wakil" value="1"' + (x.wakil ? ' checked' : '') + '> Diwakilkan</label></div>' +
       '<div id="wk"' + (x.wakil ? '' : ' hidden') + '><div class="grid">' + field('nama_wakil', 'Nama wakil', x.nama_wakil, 1) + field('jabatan_wakil', 'Jabatan wakil', x.jabatan_wakil, 1) + '</div></div></fieldset>' +
       '<label class="pernyataan" style="display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px;font-size:13.5px;line-height:1.5;cursor:pointer"><input type="checkbox" id="benar" style="margin-top:3px;width:18px;height:18px;flex:none"> <span>Saya menyatakan bahwa data yang saya sampaikan di atas adalah benar dan dapat dipertanggungjawabkan.</span></label><div id="err" class="msg bad" hidden></div><button class="btn" type="submit" id="go">Kirim data</button></form>';
+    gdBind();
     var radios = app.querySelectorAll('input[name=wakil]');
     radios.forEach(function (r) { r.onchange = function () { var w = app.querySelector('input[name=wakil]:checked').value === '1'; document.getElementById('wk').hidden = !w; app.querySelectorAll('.opt').forEach(function (o) { o.classList.toggle('on', o.querySelector('input').checked); }); }; });
     document.getElementById('frm').onsubmit = function (ev) {
       ev.preventDefault();
       var g = function (i) { return document.getElementById(i).value.trim(); }, w = app.querySelector('input[name=wakil]:checked').value === '1';
-      var data = { pemilik: g('pemilik'), norek: g('norek'), bank: g('bank'), cabang: g('cabang'), gudang: g('gudang'), kota: g('kota'), wakil: w, nama_wakil: w ? g('nama_wakil') : '', jabatan_wakil: w ? g('jabatan_wakil') : '' };
-      var miss = [['pemilik', 'Nama pemilik rekening'], ['norek', 'Nomor rekening'], ['bank', 'Nama bank'], ['cabang', 'Cabang'], ['gudang', 'Alamat gudang'], ['kota', 'Kota gudang']].filter(function (x) { return !data[x[0]]; }).map(function (x) { return x[1]; });
+      var GD = gdRead();
+      var data = { pemilik: g('pemilik'), norek: g('norek'), bank: g('bank'), cabang: g('cabang'), gudang: GD.gudang, kota: GD.kota, gudang_list: GD.list, wakil: w, nama_wakil: w ? g('nama_wakil') : '', jabatan_wakil: w ? g('jabatan_wakil') : '' };
+      var miss = [['pemilik', 'Nama pemilik rekening'], ['norek', 'Nomor rekening'], ['bank', 'Nama bank'], ['cabang', 'Cabang']].filter(function (x) { return !data[x[0]]; }).map(function (x) { return x[1]; }).concat(GD.miss);
       if (w) { if (!data.nama_wakil) miss.push('Nama wakil'); if (!data.jabatan_wakil) miss.push('Jabatan wakil'); }
       var err = document.getElementById('err');
       if (miss.length) { err.hidden = false; err.textContent = 'Mohon lengkapi: ' + miss.join(', '); return; }
@@ -105,12 +132,13 @@ textarea{min-height:110px;resize:vertical}
         (d.sudahData ? '<div class="msg ok">Data sudah pernah dikirim (' + E(d.sudahData) + '). Anda dapat memperbaikinya lalu kirim ulang.</div>' : '') +
         '<fieldset><legend>Rekening pembayaran</legend>' + field('pemilik', 'Nama pemilik rekening', x.pemilik, 1, 'sesuai buku tabungan') +
         '<div class="grid">' + field('norek', 'Nomor rekening', x.norek, 1, 'angka saja', 'numeric') + field('bank', 'Nama bank', x.bank, 1, 'mis. BRI, Mandiri') + '</div>' + field('cabang', 'Cabang', x.cabang, 1) + '</fieldset>' +
-        '<fieldset><legend>Gudang</legend><div class="f"><label for="gudang">Alamat gudang <i>*</i></label><textarea id="gudang" style="min-height:80px">' + E(x.gudang) + '</textarea></div>' + field('kota', 'Kota gudang', x.kota, 1) + '</fieldset>' +
+        gdBlock(x) +
         '<fieldset><legend>Penandatangan dokumen</legend><div class="opts"><label class="opt' + (!x.wakil ? ' on' : '') + '"><input type="radio" name="wakil" value="0"' + (!x.wakil ? ' checked' : '') + '> Direksi: ' + E(d.direksi || '-') + '</label><label class="opt' + (x.wakil ? ' on' : '') + '"><input type="radio" name="wakil" value="1"' + (x.wakil ? ' checked' : '') + '> Diwakilkan</label></div>' +
         '<div id="wk"' + (x.wakil ? '' : ' hidden') + '><div class="grid">' + field('nama_wakil', 'Nama wakil', x.nama_wakil, 1) + field('jabatan_wakil', 'Jabatan wakil', x.jabatan_wakil, 1) + '</div></div></fieldset>';
     } else h += '<p class="note">Tautan konfirmasi data tidak aktif. Hubungi Vendor Management bila data perusahaan perlu diperbarui.</p>';
     app.innerHTML = h + '<label class="pernyataan" style="display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px;font-size:13.5px;line-height:1.5;cursor:pointer"><input type="checkbox" id="benar" style="margin-top:3px;width:18px;height:18px;flex:none"> <span>Saya menyatakan bahwa data yang saya sampaikan di atas adalah benar dan dapat dipertanggungjawabkan.</span></label><div id="err" class="msg bad" hidden></div><button class="btn" type="submit" id="go">Kirim</button></form>';
     var sync = function () { app.querySelectorAll('.opt').forEach(function (o) { o.classList.toggle('on', o.querySelector('input').checked); }); var w = app.querySelector('input[name=wakil]:checked'); if (document.getElementById('wk')) document.getElementById('wk').hidden = !(w && w.value === '1'); var k = app.querySelector('input[name=kep]:checked'); if (document.getElementById('req')) document.getElementById('req').hidden = !(k && k.value === 'revisi'); };
+    gdBind();
     app.querySelectorAll('input[type=radio]').forEach(function (r) { r.onchange = sync; });
     var sentData = false, sentFb = false;
     document.getElementById('frm').onsubmit = function (ev) {
@@ -122,8 +150,9 @@ textarea{min-height:110px;resize:vertical}
       }
       if (bukaData) {
         var w = app.querySelector('input[name=wakil]:checked').value === '1';
-        data = { pemilik: g('pemilik'), norek: g('norek'), bank: g('bank'), cabang: g('cabang'), gudang: g('gudang'), kota: g('kota'), wakil: w, nama_wakil: w ? g('nama_wakil') : '', jabatan_wakil: w ? g('jabatan_wakil') : '' };
-        [['pemilik', 'Nama pemilik rekening'], ['norek', 'Nomor rekening'], ['bank', 'Nama bank'], ['cabang', 'Cabang'], ['gudang', 'Alamat gudang'], ['kota', 'Kota gudang']].forEach(function (x) { if (!data[x[0]]) miss.push(x[1]); });
+        var GD = gdRead();
+        data = { pemilik: g('pemilik'), norek: g('norek'), bank: g('bank'), cabang: g('cabang'), gudang: GD.gudang, kota: GD.kota, gudang_list: GD.list, wakil: w, nama_wakil: w ? g('nama_wakil') : '', jabatan_wakil: w ? g('jabatan_wakil') : '' };
+        [['pemilik', 'Nama pemilik rekening'], ['norek', 'Nomor rekening'], ['bank', 'Nama bank'], ['cabang', 'Cabang']].forEach(function (x) { if (!data[x[0]]) miss.push(x[1]); }); GD.miss.forEach(function (m) { miss.push(m); });
         if (w) { if (!data.nama_wakil) miss.push('Nama wakil'); if (!data.jabatan_wakil) miss.push('Jabatan wakil'); }
       }
       if (miss.length) { err.hidden = false; err.textContent = 'Mohon lengkapi: ' + miss.join(', '); return; }

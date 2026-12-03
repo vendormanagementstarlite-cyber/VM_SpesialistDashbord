@@ -6680,7 +6680,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       '<div class="pj-sub" style="margin-top:6px">Nama mitra tidak bisa diubah dari sini. Tekan Simpan perubahan di bawah setelah mengisi.</div>' +
       fi(C.DIREKSI, 'Nama direksi') + fi(C.KONTAK, 'Kontak') + fi(C.EMAIL, 'Email (pisahkan dengan titik koma)') + fa(C.ALAMAT, 'Alamat') +
       fi(C.PEMILIK, 'Pemilik rekening') + fi(C.NOREK, 'No rekening') + fi(C.BANK, 'Bank') + fi(C.CABANG, 'Cabang') +
-      fa(C.GUDANG, 'Alamat gudang') + fi(C.KOTA, 'Kota gudang') +
+      fa(C.GUDANG, 'Alamat gudang (lebih dari satu: tiap baris "1. alamat")') + fa(C.KOTA, 'Kota gudang (satu baris per gudang, urutan sama)') +
       fi(C.PIC, 'Penandatangan: nama yang mewakili', 'kosong = direksi yang menandatangani') + fi(C.JAB, 'Penandatangan: jabatan') +
       fs(C.ST_DATA, 'Status data mitra', ['Belum Diminta', 'Diminta', 'Lengkap']) + '</details></div>';
     var h = hdr(E(val(it, C.NAMA)), k ? E(k) : '') + stageMap(it) + fbBox(it) + nextBox(it) + '<div class="pj-dg"><div class="pj-dc">' +
