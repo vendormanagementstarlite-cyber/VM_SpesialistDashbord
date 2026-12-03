@@ -7051,5 +7051,324 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
 })();
 </script>
 
+<style>
+#view-fumitra{--pj-bg:#fff;--pj-bg2:#f6f8fb;--pj-line:#e3e8ef;--pj-ink:#0f172a;--pj-mute:#64748b;--pj-acc:#0e7490;--pj-acc2:#0891b2;--pj-ok:#047857;--pj-bad:#b42318}
+.dark #view-fumitra{--pj-bg:#0f172a;--pj-bg2:#111c33;--pj-line:#1e293b;--pj-ink:#e2e8f0;--pj-mute:#94a3b8;--pj-acc:#22d3ee;--pj-acc2:#06b6d4;--pj-ok:#34d399;--pj-bad:#f87171}
+#view-fumitra .fu-kpi{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#view-fumitra .fu-kpi button{border:1px solid var(--pj-line);background:var(--pj-bg);color:var(--pj-ink);border-radius:12px;padding:7px 12px;font-size:12px;cursor:pointer;display:flex;gap:6px;align-items:baseline}
+#view-fumitra .fu-kpi button b{font-size:15px}
+#view-fumitra .fu-kpi button.on{border-color:var(--pj-acc2);background:var(--pj-bg2);box-shadow:0 0 0 2px rgba(8,145,178,.18)}
+#view-fumitra .fu-wrap{overflow-x:auto}
+#view-fumitra .fu-t{width:100%;border-collapse:collapse;font-size:12px;min-width:860px}
+#view-fumitra .fu-t th{position:sticky;top:0;background:var(--pj-bg2);text-align:left;padding:9px 10px;font-size:11px;color:var(--pj-mute);font-weight:700;border-bottom:1px solid var(--pj-line);white-space:nowrap}
+#view-fumitra .fu-t td{padding:9px 10px;border-bottom:1px solid var(--pj-line);vertical-align:middle;color:var(--pj-ink)}
+#view-fumitra .fu-t tr:hover td{background:var(--pj-bg2)}
+#view-fumitra .fu-t td.ck,#view-fumitra .fu-t th.ck{width:34px;text-align:center}
+#view-fumitra .fu-nm b{display:block;font-weight:800}
+#view-fumitra .fu-nm small,#view-fumitra .fu-mute{color:var(--pj-mute);font-size:11px}
+#view-fumitra .fu-nm small{display:block}
+#view-fumitra .fu-bad{color:var(--pj-bad);font-weight:700}
+#view-fumitra .fu-ok{color:var(--pj-ok);font-weight:700}
+#view-fumitra .fu-link{border:0;background:none;color:var(--pj-acc);font-weight:700;cursor:pointer;padding:0;font-size:12px;text-align:left}
+#view-fumitra .fu-sel{border:1px solid var(--pj-line);background:var(--pj-bg);color:var(--pj-ink);border-radius:9px;padding:4px 6px;font-size:11.5px;max-width:120px}
+#view-fumitra .fu-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--pj-bg2);border-bottom:1px dashed var(--pj-acc2);font-size:12px}
+.fu-files{max-height:230px;overflow:auto;border:1px solid var(--pj-line);border-radius:12px;padding:4px 10px;margin-top:6px}
+.fu-files label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:12px;border-bottom:1px dashed var(--pj-line)}
+.fu-files label:last-child{border-bottom:0}
+.fu-files small{color:var(--pj-mute);display:block}
+.fu-list{max-height:180px;overflow:auto;border:1px solid var(--pj-line);border-radius:12px;margin-top:6px}
+.fu-list div{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:6px 10px;font-size:12px;border-bottom:1px solid var(--pj-line)}
+.fu-list div:last-child{border-bottom:0}
+.fu-list .x{color:var(--pj-mute);font-size:11px;text-align:right}
+.fu-res .ok{color:var(--pj-ok)}.fu-res .er{color:var(--pj-bad)}
+.fu-prev{white-space:pre-wrap;font-size:12px;line-height:1.55;border:1px solid var(--pj-line);border-radius:12px;padding:10px 12px;background:var(--pj-bg2);max-height:300px;overflow:auto;margin-top:6px;word-break:break-word}
+.fu-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.fu-radio{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fu-radio label{display:flex;gap:6px;align-items:center;border:1px solid var(--pj-line);border-radius:10px;padding:6px 10px;cursor:pointer;font-size:12px}
+.fu-radio label:has(input:checked){border-color:var(--pj-acc2);background:var(--pj-bg2);font-weight:700}
+.fu-ten{font-weight:800;color:var(--pj-acc)}
+@media(max-width:640px){.fu-grid{grid-template-columns:1fr}}
+</style>
+<script>
+/* ===== Menu FU Mitra — email follow up data pelanggan pre-register (sheet FU) — hanya Akun Utama ===== */
+(function () {
+  'use strict';
+  var $id = function (i) { return document.getElementById(i); };
+  var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var toast = function (m, t, d) { try { showToast(m, t || 'info', d); } catch (e) { } };
+  var api = function (a, b, t) { return apiPost(a, b || {}, t); };
+  var S = { items: [], files: [], fmap: {}, cfg: null, loaded: false, loading: false, sel: {}, f: { q: '', pic: '', reg: '', st: '', kpi: '' }, page: 1, per: 50, folder: '', quota: null };
+  var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+  function isMain() { try { return !!currentUser && currentUser.role === 'owner' && /hasanudin/i.test(String(currentUser.username || '') + ' ' + String(currentUser.name || '')); } catch (e) { return false; } }
+  function tenggat(n, kerja) {
+    var d = new Date(); n = Math.max(1, Number(n) || 1);
+    if (kerja) { var k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() >= 1 && d.getDay() <= 5) k++; } } else d.setDate(d.getDate() + n);
+    return HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function isDone(it) { return /^done$/i.test(it.status); }
+  function ready(it) { return !isDone(it) && it.emails.length && it.files.length; }
+  function fsize(b) { b = Number(b) || 0; return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+
+  /* ---------- kerangka ---------- */
+  function mount() {
+    if ($id('view-fumitra')) return;
+    var ref = $id('view-perjanjian') || $id('view-perseroan'); if (!ref) return;
+    var sec = document.createElement('section');
+    sec.id = 'view-fumitra'; sec.className = 'tab-view space-y-5 hidden';
+    sec.innerHTML =
+      '<div class="glass-panel rounded-2xl p-4">' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><div><h2 class="pj-title" style="font-size:17px;font-weight:800;margin:0;color:var(--pj-ink)">FU Mitra</h2><p class="fu-mute" style="margin:2px 0 0">Follow up data pelanggan pre-register dalam boundary FTTH · sheet FU · tenggat default <span class="fu-ten" id="fu-ten">–</span></p></div>' +
+      '<div class="pj-tb"><a class="pj-btn" id="fu-folder" target="_blank" rel="noopener" title="Buka folder lampiran"><i class="fa-solid fa-folder-open"></i> Folder lampiran</a><button class="pj-btn" id="fu-cfgbtn" title="Pengaturan CC, tenggat, template"><i class="fa-solid fa-gear"></i> Pengaturan</button><button class="pj-btn" id="fu-reload" title="Ambil data terbaru dari sheet FU, Info Perseroan, dan folder lampiran"><i class="fa-solid fa-rotate"></i> Sync</button></div></div>' +
+      '<div class="pj-ctl" style="margin-top:12px"><div class="pj-search" style="flex:1 1 220px"><input type="text" class="field w-full" id="fu-q" placeholder="Cari mitra, PIC, regional, email…"></div>' +
+      '<select class="field" id="fu-pic"><option value="">Semua PIC</option></select><select class="field" id="fu-reg"><option value="">Semua Regional</option></select>' +
+      '<select class="field" id="fu-st"><option value="">Semua Status</option><option value="belum">Belum dikirim</option><option value="done">Done</option></select>' +
+      '<span class="pj-badge" id="fu-badge">0 Mitra</span></div>' +
+      '<div class="fu-kpi" id="fu-kpi"></div></div>' +
+      '<div class="glass-panel rounded-2xl overflow-hidden"><div class="fu-bulk" id="fu-bulk" hidden></div>' +
+      '<div class="fu-wrap"><table class="fu-t"><thead><tr><th class="ck"><input type="checkbox" id="fu-all" title="Pilih semua di halaman ini"></th><th style="width:44px">No</th><th>Mitra</th><th>PIC</th><th>Regional</th><th>Email (Info Perseroan)</th><th>Lampiran</th><th style="width:120px">Status</th><th style="width:70px"></th></tr></thead><tbody id="fu-tbody"><tr><td colspan="9"><div class="pj-load"><span class="pj-spin"></span> Memuat…</div></td></tr></tbody></table></div>' +
+      '<div class="pj-pager"><span id="fu-count"></span><span id="fu-pager" style="display:flex;gap:6px"></span></div></div>';
+    ref.parentNode.insertBefore(sec, ref.nextSibling);
+    $id('fu-reload').onclick = function () { load(true); };
+    $id('fu-cfgbtn').onclick = openCfg;
+    $id('fu-q').oninput = function () { S.f.q = this.value; S.page = 1; render(); };
+    $id('fu-pic').onchange = function () { S.f.pic = this.value; S.page = 1; render(); };
+    $id('fu-reg').onchange = function () { S.f.reg = this.value; S.page = 1; render(); };
+    $id('fu-st').onchange = function () { S.f.st = this.value; S.page = 1; render(); };
+    $id('fu-all').onchange = function () { var on = this.checked; pageRows().forEach(function (it) { if (on) S.sel[it.row] = 1; else delete S.sel[it.row]; }); render(); };
+  }
+  function mountNav() {
+    if ($id('nav-fumitra')) return;
+    var ref = $id('nav-perjanjian') || $id('nav-perseroan'); if (!ref) return;
+    var b = document.createElement('button');
+    b.id = 'nav-fumitra'; b.title = 'FU Mitra'; b.className = ($id('nav-perseroan') || ref).className + ' hidden';
+    b.setAttribute('onclick', "switchTab('fumitra')");
+    b.innerHTML = '<div class="flex items-center gap-3"><i class="fa-solid fa-envelope-open-text text-sm shrink-0 group-hover:scale-110 transition-transform"></i><span class="sidebar-text">FU Mitra</span></div><span id="sidebar-fumitra-badge" class="sidebar-text text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800"></span>';
+    ref.parentNode.insertBefore(b, ref.nextSibling);
+  }
+  function syncNav() { var b = $id('nav-fumitra'); if (b) b.classList.toggle('hidden', !isMain()); }
+
+  /* ---------- data ---------- */
+  function load(force) {
+    if (S.loading) return;
+    if (S.loaded && !force) { render(); return; }
+    S.loading = true;
+    var btn = $id('fu-reload'); if (btn) btn.disabled = true;
+    if (!S.loaded) $id('fu-tbody').innerHTML = '<tr><td colspan="9"><div class="pj-load"><span class="pj-spin"></span> Memuat sheet FU, email Info Perseroan, dan folder lampiran…</div></td></tr>';
+    api('fu.list', { fresh: !!force }, 120000).then(function (r) {
+      S.items = (r.items || []).map(function (it) { it.files = it.files || []; it.emails = it.emails || []; return it; });
+      S.files = r.files || []; S.fmap = {}; S.files.forEach(function (f) { S.fmap[f.id] = f; });
+      S.cfg = r.cfg; S.folder = r.folder; S.quota = r.quota; S.loaded = true;
+      var keep = {}; S.items.forEach(function (it) { if (S.sel[it.row]) keep[it.row] = 1; }); S.sel = keep;
+      fillSel('fu-pic', 'pic', 'Semua PIC'); fillSel('fu-reg', 'reg', 'Semua Regional');
+      $id('fu-folder').href = S.folder; $id('fu-ten').textContent = r.tenggat || tenggat(S.cfg.days, S.cfg.kerja);
+      var bd = $id('sidebar-fumitra-badge'); if (bd) bd.textContent = S.items.filter(function (x) { return !isDone(x); }).length;
+      if (r.fileErr) toast(r.fileErr, 'error', 8000);
+      render();
+      if (force) toast('Data FU diperbarui', 'success');
+    }).catch(function (e) {
+      if (!S.loaded) $id('fu-tbody').innerHTML = '<tr><td colspan="9"><div class="pj-load" style="color:var(--pj-bad)"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(e.message) + '</div></td></tr>';
+      toast('Gagal memuat FU Mitra: ' + e.message, 'error', 7000);
+    }).then(function () { S.loading = false; if (btn) btn.disabled = false; });
+  }
+  function fillSel(id, k, all) {
+    var el = $id(id), cur = S.f[k], vals = {};
+    S.items.forEach(function (it) { if (it[k]) vals[it[k]] = (vals[it[k]] || 0) + 1; });
+    el.innerHTML = '<option value="">' + all + '</option>' + Object.keys(vals).sort().map(function (v) { return '<option value="' + E(v) + '"' + (v === cur ? ' selected' : '') + '>' + E(v) + ' (' + vals[v] + ')</option>'; }).join('');
+  }
+  function visible() {
+    var f = S.f, terms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return S.items.filter(function (it) {
+      if (terms.length) { var h = [it.mitra, it.nama, it.pic, it.reg, it.remark, it.emails.join(' ')].join(' ').toLowerCase(); if (!terms.every(function (t) { return h.indexOf(t) >= 0; })) return false; }
+      if (f.pic && it.pic !== f.pic) return false;
+      if (f.reg && it.reg !== f.reg) return false;
+      if (f.st === 'done' && !isDone(it)) return false;
+      if (f.st === 'belum' && isDone(it)) return false;
+      if (f.kpi === 'ready' && !ready(it)) return false;
+      if (f.kpi === 'nomail' && it.emails.length) return false;
+      if (f.kpi === 'nofile' && it.files.length) return false;
+      return true;
+    });
+  }
+  function pageRows() { var v = visible(), a = (S.page - 1) * S.per; return v.slice(a, a + S.per); }
+
+  /* ---------- tampilan ---------- */
+  function render() {
+    if (!$id('fu-tbody')) return;
+    var all = S.items, v = visible(), pages = Math.max(1, Math.ceil(v.length / S.per));
+    if (S.page > pages) S.page = pages;
+    var k = [['', 'Semua', all.length], ['ready', 'Siap kirim', all.filter(ready).length], ['nomail', 'Tanpa email', all.filter(function (x) { return !x.emails.length; }).length], ['nofile', 'Tanpa lampiran', all.filter(function (x) { return !x.files.length; }).length]];
+    var done = all.filter(isDone).length;
+    $id('fu-kpi').innerHTML = k.map(function (x) { return '<button data-k="' + x[0] + '" class="' + (S.f.kpi === x[0] ? 'on' : '') + '"><b>' + x[2] + '</b> ' + x[1] + '</button>'; }).join('') +
+      '<button disabled style="cursor:default"><b class="fu-ok">' + done + '</b> Done · <b>' + (all.length - done) + '</b> belum</button>' + (S.quota != null ? '<button disabled style="cursor:default" title="Sisa kuota email Google hari ini"><b>' + S.quota + '</b> kuota email</button>' : '');
+    $id('fu-kpi').querySelectorAll('button[data-k]').forEach(function (b) { b.onclick = function () { S.f.kpi = b.dataset.k; S.page = 1; render(); }; });
+    $id('fu-badge').textContent = v.length + ' Mitra';
+    var rows = pageRows();
+    $id('fu-tbody').innerHTML = rows.length ? rows.map(function (it) {
+      var em = it.emails.length ? '<span title="' + E(it.emails.join(', ')) + '">' + E(it.emails[0]) + (it.emails.length > 1 ? ' <span class="fu-mute">+' + (it.emails.length - 1) + '</span>' : '') + '</span>' : '<span class="fu-bad" title="Nama mitra tidak ditemukan / email kosong di Info Perseroan">Tidak ada</span>';
+      var fl = it.files.length ? '<button class="fu-link" data-files="' + it.row + '" title="' + E(it.files.map(function (id) { return (S.fmap[id] || {}).name || id; }).join('\n')) + '"><i class="fa-solid fa-paperclip"></i> ' + it.files.length + ' file</button>' : '<button class="fu-link fu-bad" data-files="' + it.row + '" title="Belum ada file yang namanya memuat nama mitra · klik untuk pilih manual">Pilih file</button>';
+      var sts = ['', 'Done'], cur = it.status; if (cur && sts.indexOf(cur) < 0) sts.push(cur);
+      var st = '<select class="fu-sel" data-st="' + it.row + '">' + sts.map(function (s) { return '<option value="' + E(s) + '"' + (s === cur ? ' selected' : '') + '>' + (s ? E(s) : 'Belum') + '</option>'; }).join('') + '</select>';
+      return '<tr><td class="ck"><input type="checkbox" data-ck="' + it.row + '"' + (S.sel[it.row] ? ' checked' : '') + '></td><td class="fu-mute">' + E(it.no) + '</td>' +
+        '<td class="fu-nm"><b>' + E(it.mitra) + '</b>' + (it.nama ? '<small>' + E(it.nama) + '</small>' : '<small class="fu-bad">Tidak ada di Info Perseroan</small>') + (it.remark ? '<small>' + E(it.remark) + '</small>' : '') + '</td>' +
+        '<td>' + E(it.pic) + '</td><td>' + E(it.reg) + '</td><td>' + em + '</td><td>' + fl + '</td><td>' + st + '</td>' +
+        '<td><button class="pj-btn" data-send="' + it.row + '" style="padding:5px 9px" title="Kirim FU ke mitra ini"><i class="fa-solid fa-paper-plane"></i></button></td></tr>';
+    }).join('') : '<tr><td colspan="9"><div class="pj-load">Tidak ada mitra yang sesuai filter.</div></td></tr>';
+    var tb = $id('fu-tbody');
+    tb.querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { if (c.checked) S.sel[c.dataset.ck] = 1; else delete S.sel[c.dataset.ck]; bulk(); }; });
+    tb.querySelectorAll('[data-files]').forEach(function (b) { b.onclick = function () { openFiles(byRow(b.dataset.files)); }; });
+    tb.querySelectorAll('[data-send]').forEach(function (b) { b.onclick = function () { openSend([byRow(b.dataset.send)]); }; });
+    tb.querySelectorAll('[data-st]').forEach(function (s) { s.onchange = function () { setStatus(byRow(s.dataset.st), s.value, s); }; });
+    $id('fu-all').checked = rows.length > 0 && rows.every(function (it) { return S.sel[it.row]; });
+    $id('fu-count').textContent = v.length ? ((S.page - 1) * S.per + 1) + '–' + Math.min(S.page * S.per, v.length) + ' dari ' + v.length : '';
+    $id('fu-pager').innerHTML = pages > 1 ? '<button class="pj-btn" data-pg="-1"' + (S.page <= 1 ? ' disabled' : '') + '>‹</button><span style="align-self:center">' + S.page + ' / ' + pages + '</span><button class="pj-btn" data-pg="1"' + (S.page >= pages ? ' disabled' : '') + '>›</button>' : '';
+    $id('fu-pager').querySelectorAll('[data-pg]').forEach(function (b) { b.onclick = function () { S.page += Number(b.dataset.pg); render(); }; });
+    bulk();
+  }
+  function byRow(r) { return S.items.filter(function (x) { return String(x.row) === String(r); })[0]; }
+  function selected() { return S.items.filter(function (it) { return S.sel[it.row]; }); }
+  function bulk() {
+    var b = $id('fu-bulk'), sel = selected();
+    var nReady = visible().filter(ready).length;
+    b.hidden = false;
+    b.innerHTML = (sel.length ? '<b>' + sel.length + ' dipilih</b><button class="pj-btn pri" id="fu-b-send"><i class="fa-solid fa-paper-plane"></i> Kirim FU</button><button class="pj-btn" id="fu-b-clr">Batal pilih</button>' : '<span class="fu-mute">Centang mitra untuk kirim massal.</span>') +
+      (nReady ? '<button class="pj-btn" id="fu-b-ready" title="Pilih semua mitra (sesuai filter) yang belum Done, punya email dan lampiran"><i class="fa-solid fa-check-double"></i> Pilih ' + nReady + ' yang siap kirim</button>' : '');
+    var x;
+    if ((x = $id('fu-b-send'))) x.onclick = function () { openSend(selected()); };
+    if ((x = $id('fu-b-clr'))) x.onclick = function () { S.sel = {}; render(); };
+    if ((x = $id('fu-b-ready'))) x.onclick = function () { visible().filter(ready).forEach(function (it) { S.sel[it.row] = 1; }); render(); };
+  }
+  function setStatus(it, st, el) {
+    el.disabled = true;
+    api('fu.status', { row: it.row, mitra: it.mitra, status: st }).then(function () { it.status = st; toast('Status ' + it.mitra + ': ' + (st || 'Belum'), 'success'); render(); })
+      .catch(function (e) { toast(e.message, 'error', 6000); render(); });
+  }
+
+  /* ---------- overlay ---------- */
+  function overlay(html) {
+    closeOv();
+    var ov = document.createElement('div'); ov.className = 'pj-ov center'; ov.id = 'fu-ov';
+    ov.innerHTML = '<div class="pj-modal" role="dialog" aria-modal="true" style="width:min(720px,100%)">' + html + '</div>';
+    ov.addEventListener('mousedown', function (e) { if (e.target === ov && !ov.dataset.busy) closeOv(); });
+    document.body.appendChild(ov);
+    ov.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { if (!ov.dataset.busy) closeOv(); }; });
+    return ov;
+  }
+  function closeOv() { var o = $id('fu-ov'); if (o) o.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = $id('fu-ov'); if (o && !o.dataset.busy) closeOv(); } });
+  function hdr(t, sub) { return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 class="pj-title" style="font-size:16px;font-weight:800">' + t + '</h3>' + (sub ? '<p class="pj-sub" style="color:var(--pj-mute);font-size:12px;margin:2px 0 0">' + sub + '</p>' : '') + '</div><button class="pj-x" data-close aria-label="Tutup">×</button></div>'; }
+
+  /* ---------- pilih file lampiran ---------- */
+  function fileRow(f, on) { return '<label><input type="checkbox" value="' + E(f.id) + '"' + (on ? ' checked' : '') + '><span>' + E(f.name) + '<small>' + (f.path ? E(f.path) + ' · ' : '') + fsize(f.size) + ' · <a href="' + E(f.url) + '" target="_blank" rel="noopener">buka</a></small></span></label>'; }
+  function openFiles(it) {
+    if (!it) return;
+    var q = '', mine = it.files.slice();
+    var ov = overlay(hdr('<i class="fa-solid fa-paperclip"></i> Lampiran · ' + E(it.mitra), 'File otomatis = nama file / subfolder memuat nama mitra. Centang file yang akan dikirim.') +
+      '<div class="pj-field"><input class="field" id="fu-fq" placeholder="Cari file lain di folder lampiran…"></div><div class="fu-files" id="fu-flist"></div>' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap"><a class="pj-btn" href="' + E(S.folder) + '" target="_blank" rel="noopener"><i class="fa-solid fa-folder-open"></i> Buka folder</a><button class="pj-btn pri" id="fu-fok"><i class="fa-solid fa-check"></i> Simpan pilihan</button></div>');
+    function draw() {
+      var t = q.toLowerCase(), list = S.files.filter(function (f) { return mine.indexOf(f.id) >= 0 || (t && (f.name + ' ' + f.path).toLowerCase().indexOf(t) >= 0); });
+      list.sort(function (a, b) { return (mine.indexOf(b.id) >= 0) - (mine.indexOf(a.id) >= 0) || b.at - a.at; });
+      $id('fu-flist').innerHTML = list.length ? list.slice(0, 80).map(function (f) { return fileRow(f, mine.indexOf(f.id) >= 0); }).join('') : '<div class="fu-mute" style="padding:10px 0">' + (S.files.length ? 'Belum ada file untuk mitra ini. Ketik di kolom cari untuk memilih file lain.' : 'Folder lampiran masih kosong. Unggah file ke folder, lalu klik Sync.') + '</div>';
+      $id('fu-flist').querySelectorAll('input').forEach(function (c) { c.onchange = function () { var i = mine.indexOf(c.value); if (c.checked && i < 0) mine.push(c.value); if (!c.checked && i >= 0) mine.splice(i, 1); }; });
+    }
+    $id('fu-fq').oninput = function () { q = this.value.trim(); draw(); };
+    draw();
+    $id('fu-fok').onclick = function () { it.files = mine.slice(0, 10); closeOv(); render(); };
+  }
+
+  /* ---------- kirim ---------- */
+  function openSend(list) {
+    list = (list || []).filter(Boolean);
+    if (!list.length) return;
+    var cfg = S.cfg || { cc: [], days: 3, kerja: true, attach: 'both' };
+    var noMail = list.filter(function (it) { return !it.emails.length; }), noFile = list.filter(function (it) { return !it.files.length; }), done = list.filter(isDone);
+    var ov = overlay(hdr('<i class="fa-solid fa-paper-plane"></i> Kirim FU Mitra', list.length + ' mitra · dari vendor.management@weave.co.id') +
+      '<div class="fu-list">' + list.map(function (it) { return '<div><span><b>' + E(it.nama || it.mitra) + '</b>' + (isDone(it) ? ' <span class="pj-chip" style="background:var(--pj-bg2);color:var(--pj-ok)">Done</span>' : '') + '</span><span class="x">' + (it.emails.length ? E(it.emails.join(', ')) : '<span style="color:var(--pj-bad)">tanpa email</span>') + '<br>' + (it.files.length ? it.files.length + ' file' : '<span style="color:var(--pj-bad)">tanpa lampiran</span>') + '</span></div>'; }).join('') + '</div>' +
+      ((noMail.length || noFile.length) ? '<p class="fu-mute" style="color:var(--pj-bad);margin-top:6px">' + (noMail.length ? noMail.length + ' tanpa email' : '') + (noMail.length && noFile.length ? ' · ' : '') + (noFile.length ? noFile.length + ' tanpa lampiran' : '') + ' — akan dilewati.</p>' : '') +
+      '<div class="fu-grid"><label class="pj-field">Tenggat (hari)<input type="number" min="1" max="60" class="field" id="fu-s-days" value="' + cfg.days + '"></label>' +
+      '<label class="pj-field">Hitungan<select class="field" id="fu-s-kerja"><option value="1"' + (cfg.kerja ? ' selected' : '') + '>Hari kerja (Senin–Jumat)</option><option value="0"' + (!cfg.kerja ? ' selected' : '') + '>Hari kalender</option></select></label></div>' +
+      '<p class="fu-mute" style="margin:6px 0 0">Paling lambat: <span class="fu-ten" id="fu-s-ten"></span></p>' +
+      '<label class="pj-field">CC <span class="fu-mute">(pisahkan dengan koma)</span><input class="field" id="fu-s-cc" value="' + E((cfg.cc || []).join(', ')) + '" placeholder="contoh: atasan@weave.co.id"></label>' +
+      '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px"><input type="checkbox" id="fu-s-ccsave"> Simpan CC & tenggat ini sebagai default</label>' +
+      '<div class="pj-field">Lampiran<div class="fu-radio">' + [['file', 'File langsung'], ['link', 'Link saja'], ['both', 'File + link']].map(function (o) { return '<label><input type="radio" name="fu-att" value="' + o[0] + '"' + (cfg.attach === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</div></div>' +
+      (done.length ? '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:10px"><input type="checkbox" id="fu-s-force"> Kirim ulang ' + done.length + ' mitra yang statusnya sudah Done</label>' : '') +
+      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="pj-btn" id="fu-s-prev"><i class="fa-solid fa-eye"></i> Pratinjau</button><button class="pj-btn" id="fu-s-test"><i class="fa-solid fa-vial"></i> Kirim uji ke saya</button><span style="flex:1"></span><button class="pj-btn pri" id="fu-s-go"><i class="fa-solid fa-paper-plane"></i> Kirim ' + list.length + ' email</button></div>' +
+      '<div id="fu-s-out" style="margin-top:10px"></div>');
+    function opts() {
+      var a = (ov.querySelector('input[name=fu-att]:checked') || {}).value || 'both';
+      return { days: Number($id('fu-s-days').value) || cfg.days, kerja: $id('fu-s-kerja').value === '1', cc: $id('fu-s-cc').value, attach: a, force: !!($id('fu-s-force') && $id('fu-s-force').checked) };
+    }
+    function ten() { var o = opts(); $id('fu-s-ten').textContent = tenggat(o.days, o.kerja); }
+    $id('fu-s-days').oninput = ten; $id('fu-s-kerja').onchange = ten; ten();
+    function item(it) { return { row: it.row, mitra: it.mitra, files: it.files }; }
+    var sendable = list.filter(function (it) { return it.emails.length && it.files.length; });
+    $id('fu-s-prev').onclick = function () {
+      if (!sendable.length) return toast('Tidak ada mitra dengan email dan lampiran', 'error');
+      var o = opts(), out = $id('fu-s-out'); out.innerHTML = '<div class="pj-load" style="padding:14px"><span class="pj-spin"></span> Menyusun pratinjau…</div>';
+      api('fu.preview', Object.assign({ items: [item(sendable[0])] }, o), 90000).then(function (r) {
+        var x = r.results[0];
+        out.innerHTML = x.ok ? '<div class="fu-mute">Kepada: ' + E(x.to.join(', ')) + (x.cc.length ? '<br>CC: ' + E(x.cc.join(', ')) : '') + '<br>Lampiran: ' + E(x.lampiran) + '</div><div class="fu-prev"><b>' + E(x.subjek) + '</b>\n\n' + E(x.isi) + '</div>' : '<div class="fu-res"><span class="er">' + E(x.error) + '</span></div>';
+      }).catch(function (e) { out.innerHTML = '<div class="fu-res"><span class="er">' + E(e.message) + '</span></div>'; });
+    };
+    $id('fu-s-test').onclick = function () {
+      if (!sendable.length) return toast('Tidak ada mitra dengan email dan lampiran', 'error');
+      var b = this; b.disabled = true;
+      api('fu.send', Object.assign({ items: [item(sendable[0])], test: true }, opts()), 120000).then(function (r) {
+        var x = r.results[0]; if (x.ok) toast('Email uji terkirim ke akun Anda', 'success', 6000); else toast(x.error, 'error', 7000);
+      }).catch(function (e) { toast(e.message, 'error', 7000); }).then(function () { b.disabled = false; });
+    };
+    $id('fu-s-go').onclick = async function () {
+      var o = opts(), go = this, out = $id('fu-s-out');
+      var todo = sendable.filter(function (it) { return o.force || !isDone(it); });
+      if (!todo.length) return toast('Tidak ada yang dikirim (semua Done / tanpa email / tanpa lampiran)', 'error', 6000);
+      go.disabled = true; ov.dataset.busy = '1';
+      if ($id('fu-s-ccsave').checked) { try { var c = await api('fu.cfg.save', { cfg: { cc: o.cc, days: o.days, kerja: o.kerja, attach: o.attach } }); S.cfg = c.cfg; $id('fu-ten').textContent = tenggat(S.cfg.days, S.cfg.kerja); } catch (e) { toast('CC default gagal disimpan: ' + e.message, 'error'); } }
+      var res = [], CH = 5;
+      for (var i = 0; i < todo.length; i += CH) {
+        out.innerHTML = '<div class="pj-load" style="padding:14px"><span class="pj-spin"></span> Mengirim ' + Math.min(i + CH, todo.length) + ' / ' + todo.length + '…</div>';
+        try { var r = await api('fu.send', Object.assign({ items: todo.slice(i, i + CH).map(item) }, o), 300000); res = res.concat(r.results || []); if (r.quota != null) S.quota = r.quota; }
+        catch (e) { todo.slice(i, i + CH).forEach(function (it) { res.push({ mitra: it.mitra, row: it.row, ok: false, error: e.message }); }); }
+      }
+      var ok = 0;
+      res.forEach(function (x) { if (x.ok) { ok++; var it = byRow(x.row) || S.items.filter(function (y) { return y.mitra === x.mitra; })[0]; if (it) { it.status = 'Done'; delete S.sel[it.row]; } } });
+      out.innerHTML = '<div class="fu-res" style="font-size:12px"><b>' + ok + ' terkirim</b>' + (res.length - ok ? ', <b class="er">' + (res.length - ok) + ' gagal</b>' : '') + ' · status di sheet FU: Done' +
+        res.filter(function (x) { return !x.ok; }).map(function (x) { return '<div class="er">' + E(x.mitra) + ': ' + E(x.error) + '</div>'; }).join('') + '</div>';
+      delete ov.dataset.busy; go.textContent = 'Selesai'; go.onclick = closeOv; go.disabled = false;
+      var bd = $id('sidebar-fumitra-badge'); if (bd) bd.textContent = S.items.filter(function (x) { return !isDone(x); }).length;
+      render(); toast(ok + ' email FU terkirim', ok ? 'success' : 'error', 6000);
+    };
+  }
+
+  /* ---------- pengaturan ---------- */
+  function openCfg() {
+    var c = S.cfg; if (!c) return toast('Data belum dimuat', 'error');
+    overlay(hdr('<i class="fa-solid fa-gear"></i> Pengaturan FU Mitra', 'Default untuk setiap pengiriman. Token: {{NAMA_MITRA}} · {{TENGGAT}} · {{PIC}} · {{REGIONAL}}') +
+      '<label class="pj-field">CC default<input class="field" id="fu-c-cc" value="' + E((c.cc || []).join(', ')) + '"></label>' +
+      '<div class="fu-grid"><label class="pj-field">Tenggat (hari)<input type="number" min="1" max="60" class="field" id="fu-c-days" value="' + c.days + '"></label>' +
+      '<label class="pj-field">Hitungan<select class="field" id="fu-c-kerja"><option value="1"' + (c.kerja ? ' selected' : '') + '>Hari kerja (Senin–Jumat)</option><option value="0"' + (!c.kerja ? ' selected' : '') + '>Hari kalender</option></select></label></div>' +
+      '<div class="pj-field">Lampiran default<div class="fu-radio">' + [['file', 'File langsung'], ['link', 'Link saja'], ['both', 'File + link']].map(function (o) { return '<label><input type="radio" name="fu-c-att" value="' + o[0] + '"' + (c.attach === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</div></div>' +
+      '<label class="pj-field">Subjek<input class="field" id="fu-c-subj" value="' + E(c.subj) + '"></label>' +
+      '<label class="pj-field">Isi email<textarea class="pj-ta" id="fu-c-isi" style="min-height:260px">' + E(c.isi) + '</textarea></label>' +
+      '<p class="fu-mute" style="margin:4px 0 0">Bila lampiran memakai link, daftar link otomatis disisipkan sebelum "Ditunggu feedbacknya."</p>' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="pj-btn" id="fu-c-reset">Kembalikan template awal</button><button class="pj-btn pri" id="fu-c-save"><i class="fa-solid fa-floppy-disk"></i> Simpan</button></div>');
+    $id('fu-c-reset').onclick = function () { $id('fu-c-subj').value = ''; $id('fu-c-isi').value = ''; toast('Template awal dipakai setelah Simpan', 'info'); };
+    $id('fu-c-save').onclick = function () {
+      var b = this; b.disabled = true;
+      api('fu.cfg.save', { cfg: { cc: $id('fu-c-cc').value, days: $id('fu-c-days').value, kerja: $id('fu-c-kerja').value === '1', attach: (document.querySelector('input[name=fu-c-att]:checked') || {}).value, subj: $id('fu-c-subj').value, isi: $id('fu-c-isi').value } })
+        .then(function (r) { S.cfg = r.cfg; $id('fu-ten').textContent = tenggat(S.cfg.days, S.cfg.kerja); toast('Pengaturan FU tersimpan', 'success'); closeOv(); })
+        .catch(function (e) { b.disabled = false; toast(e.message, 'error', 6000); });
+    };
+  }
+
+  /* ---------- sambungan ke dashboard ---------- */
+  try { var oAllowed = allowedTab; allowedTab = window.allowedTab = function (b) { if (b === 'fumitra') return isMain() ? 'fumitra' : oAllowed('dashboard'); return oAllowed.apply(this, arguments); }; } catch (e) { }
+  try { var oApply = applyPermissions; applyPermissions = window.applyPermissions = function () { var r = oApply.apply(this, arguments); mountNav(); syncNav(); return r; }; } catch (e) { }
+  try { var oSwitch = switchTab; switchTab = window.switchTab = function (b) { if (b === 'fumitra') mount(); var r = oSwitch.apply(this, arguments); if (b === 'fumitra' && isMain()) load(false); return r; }; } catch (e) { }
+  mountNav(); mount(); syncNav();
+  window.FU_UI = { load: load, render: render, state: S };
+})();
+</script>
+
 </body>
 </html>
