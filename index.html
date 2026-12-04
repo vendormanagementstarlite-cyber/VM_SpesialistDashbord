@@ -7117,7 +7117,13 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   var PH = [['NAMA_MITRA', 'nama mitra (Info Perseroan)'], ['NAMA_FILE', 'nama file lampiran'], ['LINK_FILE', 'daftar link file Drive'], ['PIC', 'PIC alokasi'], ['REGIONAL', 'regional'], ['TANGGAL', 'tanggal kirim']];
   var HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
-  function isMain() { try { return !!currentUser && currentUser.role === 'owner' && /hasanudin/i.test(String(currentUser.username || '') + ' ' + String(currentUser.name || '')); } catch (e) { return false; } }
+  /* akses: Akun Utama/owner, atau akun yang diberi hak "FU Mitra" di Manajemen User */
+  function isMain() { try { return !!currentUser && (currentUser.role === 'owner' || !!(currentUser.perms || {}).fumitra); } catch (e) { return false; } }
+  try { if (typeof PERMS !== 'undefined' && !PERMS.some(function (p) { return p.key === 'fumitra'; })) PERMS.push({ key: 'fumitra', group: 'Email', label: 'FU Mitra (email follow up data pelanggan pre-register)', icon: 'fa-envelope-open-text' }); } catch (e) { }
+  try { if (typeof DEFAULT_ROLE_PERMS !== 'undefined') { DEFAULT_ROLE_PERMS.operator && (DEFAULT_ROLE_PERMS.operator.fumitra = false); DEFAULT_ROLE_PERMS.viewer && (DEFAULT_ROLE_PERMS.viewer.fumitra = false); } } catch (e) { }
+  function testKey() { try { return 'fu_testto_' + (currentUser.username || currentUser.id || ''); } catch (e) { return 'fu_testto_'; } }
+  function testGet() { try { return localStorage.getItem(testKey()) || ''; } catch (e) { return ''; } }
+  function testSet(v) { try { localStorage.setItem(testKey(), v); } catch (e) { } }
   function isDone(it) { return /^done$/i.test(it.status); }
   function hasFile(it) { return it.files.length > 0; }
   function canSend(it) { return hasFile(it) && it.emails.length > 0; }   // hanya mitra yang sudah ada lampiran (dan email) yang bisa diemail
@@ -7322,6 +7328,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       '<button class="pj-btn" id="fu-s-prev" style="margin-left:auto"><i class="fa-solid fa-rotate"></i> Muat ulang</button></div>' +
       '<div id="fu-s-pv"><div class="fu-mute" style="padding:10px 0">' + (sendable.length ? '' : 'Tidak ada mitra yang punya email dan lampiran.') + '</div></div><div id="fu-s-fpv"></div>' +
       '<div class="fu-step"><span id="fu-st1">1 · Pratinjau</span><span id="fu-st2">2 · Uji ke saya</span><span id="fu-st3">3 · Kirim</span></div>' +
+      '<label class="pj-field" style="margin-top:10px">Email uji (ke saya)<input class="field" id="fu-s-testto" type="email" value="' + E(testGet()) + '" placeholder="' + (currentUser && currentUser.role === 'owner' ? 'kosong = email akun Apps Script' : 'email Anda, wajib diisi untuk kirim uji') + '"></label>' +
       '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="pj-btn" id="fu-s-test"><i class="fa-solid fa-vial"></i> Kirim uji ke saya</button><span style="flex:1"></span><button class="pj-btn pri" id="fu-s-go" disabled><i class="fa-solid fa-paper-plane"></i> Kirim ' + sendable.length + ' email</button></div>' +
       '<div id="fu-s-cf"></div><div id="fu-s-out" style="margin-top:10px"></div>');
     function opts() {
@@ -7359,7 +7366,10 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     $id('fu-s-test').onclick = function () {
       var it = curIt(); if (!it) return toast('Tidak ada mitra dengan email dan lampiran', 'error');
       var b = this; b.disabled = true;
-      api('fu.send', Object.assign({ items: [item(it)], test: true }, opts()), 180000).then(function (r) {
+      var tt = $id('fu-s-testto').value.trim();
+      if (!tt && !(currentUser && currentUser.role === 'owner')) { b.disabled = false; $id('fu-s-testto').focus(); return toast('Isi email uji Anda dulu', 'error'); }
+      testSet(tt);
+      api('fu.send', Object.assign({ items: [item(it)], test: true, testTo: tt }, opts()), 180000).then(function (r) {
         var x = r.results[0];
         if (x.ok) { st.test = true; steps(); toast('Email uji (' + (it.nama || it.mitra) + ') terkirim ke email Anda. Cek kotak masuk.', 'success', 7000); }
         else toast(x.error, 'error', 7000);
