@@ -7320,7 +7320,8 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     var mode = mode0 || (done.length && done.length === list.length ? 'rev' : 'fu');   // semua sudah Done → bawaan: email revisi
     var ov = overlay(hdr('<i class="fa-solid fa-paper-plane"></i> <span id="fu-s-title">' + (mode === 'rev' ? 'Kirim Revisi Data' : 'Kirim FU Mitra') + '</span>', list.length + ' mitra · dari vendor.management@weave.co.id') +
       '<div class="pj-field" style="margin-top:4px">Jenis email<div class="fu-radio">' + [['fu', 'FU data pelanggan'], ['rev', 'Revisi data (data sebelumnya salah)']].map(function (o) { return '<label><input type="radio" name="fu-mode" value="' + o[0] + '"' + (mode === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</div></div>' +
-      '<div class="fu-list">' + list.map(function (it) { return '<div><span><b>' + E(it.nama || it.mitra) + '</b>' + (isDone(it) ? ' <span class="pj-chip" style="background:var(--pj-bg2);color:var(--pj-ok)">Done</span>' : '') + '</span><span class="x">' + (it.emails.length ? E(it.emails.join(', ')) : '<span style="color:var(--pj-bad)">tanpa email</span>') + '<br>' + (it.files.length ? it.files.length + ' file' : '<span style="color:var(--pj-bad)">tanpa lampiran</span>') + '</span></div>'; }).join('') + '</div>' +
+      '<div class="fu-list" id="fu-s-list"></div>' +
+      '<div class="pj-field" id="fu-s-srcw"' + (mode === 'rev' ? '' : ' hidden') + '>File untuk email revisi<div class="fu-radio">' + [['new', 'File/link terbaru (file baru di folder)'], ['prev', 'Tetap pakai file/link sebelumnya']].map(function (o) { return '<label><input type="radio" name="fu-src" value="' + o[0] + '"' + (o[0] === 'new' ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</div><div class="fu-mute" style="margin-top:4px">"Sebelumnya" = file yang tercatat terkirim ke mitra (link tetap sama; cocok bila isi file di Drive sudah diperbaiki). "Terbaru" = file di folder yang belum pernah dikirim ke mitra.</div></div>' +
       ((noMail.length || noFile.length) ? '<p class="fu-mute" style="color:var(--pj-bad);margin-top:6px">' + (noMail.length ? noMail.length + ' tanpa email' : '') + (noMail.length && noFile.length ? ' · ' : '') + (noFile.length ? noFile.length + ' tanpa lampiran' : '') + ' — akan dilewati.</p>' : '') +
       '<label class="pj-field">CC <span class="fu-mute">(pisahkan dengan koma)</span><input class="field" id="fu-s-cc" value="' + E((cfg.cc || []).join(', ')) + '" placeholder="contoh: atasan@weave.co.id"></label>' +
       '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px"><input type="checkbox" id="fu-s-ccsave"> Simpan CC & pilihan lampiran ini sebagai default</label>' +
@@ -7338,7 +7339,27 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       var a = (ov.querySelector('input[name=fu-att]:checked') || {}).value || 'both';
       return { cc: $id('fu-s-cc').value, attach: a, mode: mode, force: mode === 'rev' || !!($id('fu-s-force') && $id('fu-s-force').checked) };
     }
-    function item(it) { return { row: it.row, mitra: it.mitra, files: it.files }; }
+    var src = 'new';
+    function nm(id) { var f = S.fmap[id]; if (f) return f.name; var x = null; S.items.forEach(function (i) { (i.sent && i.sent.files || []).forEach(function (y) { if (y.id === id) x = y.name; }); }); return x || id; }
+    /* file yang dipakai per mitra: FU = file cocok; revisi = file terbaru (belum pernah dikirim) atau file kiriman sebelumnya */
+    function pick(it) {
+      if (mode !== 'rev') return { ids: it.files, note: '' };
+      var prev = it.sent && it.sent.files && it.sent.files.length ? it.sent.files.map(function (f) { return f.id; }) : null;
+      if (src === 'prev') return prev ? { ids: prev, note: 'sebelumnya' } : { ids: it.files, note: 'kiriman sebelumnya tidak tercatat → file di folder' };
+      if (!prev) return { ids: it.files.slice(0, 1), note: 'kiriman sebelumnya tidak tercatat → file terbaru di folder' };
+      var fresh = it.files.filter(function (id) { return prev.indexOf(id) < 0; });
+      return fresh.length ? { ids: fresh, note: 'terbaru' } : { ids: [], note: 'belum ada file baru' };
+    }
+    function item(it) { return { row: it.row, mitra: it.mitra, files: pick(it).ids }; }
+    function drawList() {
+      $id('fu-s-list').innerHTML = list.map(function (it) {
+        var pk = pick(it);
+        return '<div><span><b>' + E(it.nama || it.mitra) + '</b>' + (isDone(it) ? ' <span class="pj-chip" style="background:var(--pj-bg2);color:var(--pj-ok)">Done</span>' : '') +
+          '<br><small class="fu-mute">' + (pk.ids.length ? pk.ids.map(function (id) { return '📎 ' + E(nm(id)); }).join('<br>') : '<span style="color:var(--pj-bad)">' + E(pk.note) + '</span>') + (pk.ids.length && pk.note && mode === 'rev' ? ' <i>(' + E(pk.note) + ')</i>' : '') + '</small></span>' +
+          '<span class="x">' + (it.emails.length ? E(it.emails.join(', ')) : '<span style="color:var(--pj-bad)">tanpa email</span>') + (it.sent ? '<br>terakhir dikirim ' + new Date(it.sent.at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '') + '</span></div>';
+      }).join('');
+    }
+    drawList();
     function steps() {
       $id('fu-st1').className = st.prev ? 'ok' : ''; $id('fu-st2').className = st.test ? 'ok' : '';
       var go = $id('fu-s-go'); if (go && !st.busy) go.disabled = !st.prev || !sendable.length;
@@ -7366,9 +7387,11 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     if ($id('fu-s-pvsel')) $id('fu-s-pvsel').onchange = function () { $id('fu-s-fpv').innerHTML = ''; preview(); };
     $id('fu-s-cc').oninput = later;
     ov.querySelectorAll('input[name=fu-att]').forEach(function (r) { r.onchange = preview; });
+    ov.querySelectorAll('input[name=fu-src]').forEach(function (r) { r.onchange = function () { src = r.value; st.test = false; drawList(); preview(); }; });
     ov.querySelectorAll('input[name=fu-mode]').forEach(function (r) { r.onchange = function () {
       mode = r.value; st.test = false; $id('fu-s-title').textContent = mode === 'rev' ? 'Kirim Revisi Data' : 'Kirim FU Mitra';
       var fw = $id('fu-s-forcew'); if (fw) fw.style.display = mode === 'rev' ? 'none' : 'flex';
+      $id('fu-s-srcw').hidden = mode !== 'rev'; drawList();
       $id('fu-s-go').innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim ' + (mode === 'rev' ? 'revisi ' : '') + sendable.length + ' email';
       preview();
     }; });
@@ -7402,7 +7425,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
         catch (e) { todo.slice(i, i + CH).forEach(function (it) { res.push({ mitra: it.mitra, row: it.row, ok: false, error: e.message }); }); }
       }
       var ok = 0;
-      res.forEach(function (x) { if (x.ok) { ok++; var it = byRow(x.row) || S.items.filter(function (y) { return y.mitra === x.mitra; })[0]; if (it) { it.status = 'Done'; delete S.sel[it.row]; } } });
+      res.forEach(function (x) { if (x.ok) { ok++; var it = byRow(x.row) || S.items.filter(function (y) { return y.mitra === x.mitra; })[0]; if (it) { var ids = pick(it).ids; it.status = 'Done'; delete S.sel[it.row]; it.sent = { at: Date.now(), rev: o.mode === 'rev', files: ids.map(function (id) { return { id: id, name: nm(id) }; }) }; } } });
       $id('fu-st3').className = ok ? 'ok' : '';
       out.innerHTML = '<div class="fu-res" style="font-size:12px"><b>' + ok + ' terkirim</b>' + (res.length - ok ? ', <b class="er">' + (res.length - ok) + ' gagal</b>' : '') + ' · status di sheet FU: Done' +
         res.filter(function (x) { return !x.ok; }).map(function (x) { return '<div class="er">' + E(x.mitra) + ': ' + E(x.error) + '</div>'; }).join('') + '</div>';
