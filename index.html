@@ -7318,7 +7318,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     if (!list.length) return toast('Hanya mitra yang sudah ada lampiran dan email yang bisa diemail', 'error', 6000);
     var cfg = S.cfg || { cc: [], attach: 'both' };
     var noMail = list.filter(function (it) { return !it.emails.length; }), noFile = list.filter(function (it) { return !it.files.length; }), done = list.filter(isDone);
-    var sendable = list.filter(function (it) { return it.emails.length && it.files.length; });
+    var sendable = [];   // diisi ulang oleh recompute(): mitra yang punya email + file untuk jenis email & sumber file yang dipilih
     var st = { prev: false, test: false, busy: false };
     var mode = mode0 || (done.length && done.length === list.length ? 'rev' : 'fu');   // semua sudah Done → bawaan: email revisi
     var ov = overlay(hdr('<i class="fa-solid fa-paper-plane"></i> <span id="fu-s-title">' + (mode === 'rev' ? 'Kirim Revisi Data' : 'Kirim FU Mitra') + '</span>', list.length + ' mitra · dari vendor.management@weave.co.id') +
@@ -7331,9 +7331,9 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       '<div class="pj-field">Lampiran<div class="fu-radio">' + [['file', 'File langsung'], ['link', 'Link file Drive'], ['both', 'File + link Drive']].map(function (o) { return '<label><input type="radio" name="fu-att" value="' + o[0] + '"' + (cfg.attach === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>'; }).join('') + '</div></div>' +
       (done.length ? '<label id="fu-s-forcew" style="display:' + (mode === 'rev' ? 'none' : 'flex') + ';gap:6px;align-items:center;font-size:12px;margin-top:10px"><input type="checkbox" id="fu-s-force"> Kirim ulang ' + done.length + ' mitra yang statusnya sudah Done</label>' : '') +
       '<div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--pj-line);padding-top:12px"><b style="font-size:13px">Pratinjau email</b>' +
-      (sendable.length > 1 ? '<select class="field" id="fu-s-pvsel" style="max-width:100%;flex:1 1 200px">' + sendable.map(function (it, i) { return '<option value="' + i + '">' + E(it.nama || it.mitra) + '</option>'; }).join('') + '</select>' : '') +
+      '<span id="fu-s-pvselw" style="flex:1 1 200px;max-width:100%"></span>' +
       '<button class="pj-btn" id="fu-s-prev" style="margin-left:auto"><i class="fa-solid fa-rotate"></i> Muat ulang</button></div>' +
-      '<div id="fu-s-pv"><div class="fu-mute" style="padding:10px 0">' + (sendable.length ? '' : 'Tidak ada mitra yang punya email dan lampiran.') + '</div></div><div id="fu-s-fpv"></div>' +
+      '<div id="fu-s-pv"><div class="fu-mute" style="padding:10px 0"></div></div><div id="fu-s-fpv"></div>' +
       '<div class="fu-step"><span id="fu-st1">1 · Pratinjau</span><span id="fu-st2">2 · Uji ke saya</span><span id="fu-st3">3 · Kirim</span></div>' +
       '<label class="pj-field" style="margin-top:10px">Email uji (ke saya)<input class="field" id="fu-s-testto" type="email" value="' + E(testGet()) + '" placeholder="' + (currentUser && currentUser.role === 'owner' ? 'kosong = email akun Apps Script' : 'email Anda, wajib diisi untuk kirim uji') + '"></label>' +
       '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="pj-btn" id="fu-s-test"><i class="fa-solid fa-vial"></i> Kirim uji ke saya</button><span style="flex:1"></span><button class="pj-btn pri" id="fu-s-go" disabled><i class="fa-solid fa-paper-plane"></i> Kirim ' + (mode === 'rev' ? 'revisi ' : '') + sendable.length + ' email</button></div>' +
@@ -7388,15 +7388,23 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     }
     var tmr; function later() { clearTimeout(tmr); tmr = setTimeout(preview, 600); }
     $id('fu-s-prev').onclick = preview;
-    if ($id('fu-s-pvsel')) $id('fu-s-pvsel').onchange = function () { $id('fu-s-fpv').innerHTML = ''; preview(); };
+    function recompute() {
+      var cur = curIt();
+      sendable = list.filter(function (it) { return it.emails.length && pick(it).ids.length; });
+      var w = $id('fu-s-pvselw');
+      w.innerHTML = sendable.length > 1 ? '<select class="field" id="fu-s-pvsel" style="width:100%">' + sendable.map(function (it, i) { return '<option value="' + i + '"' + (it === cur ? ' selected' : '') + '>' + E(it.nama || it.mitra) + '</option>'; }).join('') + '</select>' : '';
+      if ($id('fu-s-pvsel')) $id('fu-s-pvsel').onchange = function () { $id('fu-s-fpv').innerHTML = ''; preview(); };
+      $id('fu-s-go').innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim ' + (mode === 'rev' ? 'revisi ' : '') + sendable.length + ' email';
+      if (!sendable.length) { $id('fu-s-pv').innerHTML = '<div class="fu-mute" style="padding:10px 0;color:var(--pj-bad)">' + (mode === 'rev' ? (src === 'prev' ? 'Tidak ada mitra dengan file kiriman sebelumnya.' : 'Tidak ada mitra yang punya file di folder revisi (atau file revisinya sudah pernah dikirim).') : 'Tidak ada mitra yang punya email dan lampiran di folder FU.') + '</div>'; $id('fu-s-fpv').innerHTML = ''; }
+      steps();
+    }
     $id('fu-s-cc').oninput = later;
     ov.querySelectorAll('input[name=fu-att]').forEach(function (r) { r.onchange = preview; });
-    ov.querySelectorAll('input[name=fu-src]').forEach(function (r) { r.onchange = function () { src = r.value; st.test = false; drawList(); preview(); }; });
+    ov.querySelectorAll('input[name=fu-src]').forEach(function (r) { r.onchange = function () { src = r.value; st.test = false; drawList(); recompute(); preview(); }; });
     ov.querySelectorAll('input[name=fu-mode]').forEach(function (r) { r.onchange = function () {
       mode = r.value; st.test = false; $id('fu-s-title').textContent = mode === 'rev' ? 'Kirim Revisi Data' : 'Kirim FU Mitra';
       var fw = $id('fu-s-forcew'); if (fw) fw.style.display = mode === 'rev' ? 'none' : 'flex';
-      $id('fu-s-srcw').hidden = mode !== 'rev'; drawList();
-      $id('fu-s-go').innerHTML = '<i class="fa-solid fa-paper-plane"></i> Kirim ' + (mode === 'rev' ? 'revisi ' : '') + sendable.length + ' email';
+      $id('fu-s-srcw').hidden = mode !== 'rev'; drawList(); recompute();
       preview();
     }; });
     $id('fu-s-test').onclick = function () {
@@ -7437,7 +7445,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       var bd = $id('sidebar-fumitra-badge'); if (bd) bd.textContent = S.items.filter(function (x) { return !isDone(x); }).length;
       render(); toast(ok + ' email FU terkirim', ok ? 'success' : 'error', 6000);
     }
-    steps();
+    recompute();
     if (sendable.length) preview();
   }
 
