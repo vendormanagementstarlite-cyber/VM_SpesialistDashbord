@@ -7553,44 +7553,80 @@ html.dark #sgo .sgo-cfc{background:#0f1830}
 #sgo .sgo-msg{font-size:11.5px;font-weight:700;padding:6px 8px;border-radius:8px;margin:0}#sgo .sgo-msg:empty{display:none}
 #sgo .sgo-msg.err{background:rgba(244,63,94,.1);color:#e11d48}#sgo .sgo-msg.run{background:rgba(14,165,233,.1);color:#0369a1}
 @media(max-width:480px){#sgo .sgo-h small{display:none}}
+
+#sgo-send{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #dbe1ee;box-shadow:0 -10px 30px -18px rgba(15,23,42,.4)}
+html.dark #sgo-send{background:#0f1830;border-color:rgba(148,163,184,.15)}
+#sgo-send .btn{width:100%;justify-content:center;padding:12px}
+body.sgo-hassend .sg-main{padding-bottom:88px}
+.sgo-cf.fx{position:fixed;inset:0;z-index:97;align-items:flex-end}
+.sgo-hint{font-size:11px;color:#64748b}
+.sgo-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sgo-chip{font-size:11.5px;font-weight:600;padding:6px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;text-align:left}
+.sgo-chip.x{text-decoration:line-through;opacity:.7;background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
+html.dark .sgo-chip{background:#16213d;border-color:#334155;color:#cbd5e1}
+html.dark .sgo-chip.x{background:#4c0519;border-color:#9f1239;color:#fecdd3}
+#sgo-send{z-index:95}
+.sgo-cf.fx{position:fixed;inset:0;z-index:97;background:rgba(11,17,34,.55);display:flex;align-items:flex-end;justify-content:center}
+.sgo-cf.fx .sgo-cfc{width:100%;max-width:520px;background:#fff;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow-y:auto;box-sizing:border-box}
+@media(min-width:640px){.sgo-cf.fx{align-items:center}.sgo-cf.fx .sgo-cfc{border-radius:18px}}
+html.dark .sgo-cf.fx .sgo-cfc{background:#0f1830}
+.sgo-cf.fx .sgo-cft{font-size:15px;font-weight:800;color:#0f172a}
+html.dark .sgo-cf.fx .sgo-cft{color:#f1f5f9}
+.sgo-cf.fx .sgo-cfsig{display:flex;justify-content:center;padding:8px;border-radius:12px;background:#f1f5f9}
+.sgo-cf.fx .sgo-cfsig:empty{display:none}
+.sgo-cf.fx .sgo-cfsig img{max-height:56px}
+.sgo-cf.fx .sgo-ag{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:#334155;cursor:pointer}
+html.dark .sgo-cf.fx .sgo-ag{color:#cbd5e1}
+.sgo-cf.fx .sgo-row{display:flex;gap:8px}
+.sgo-cf.fx .sgo-row .btn{flex:1;justify-content:center;white-space:nowrap}
+.sgo-cf.fx .sgo-msg{font-size:11.5px;font-weight:700;padding:6px 8px;border-radius:8px;margin:0}
+.sgo-cf.fx .sgo-msg:empty{display:none}
+.sgo-cf.fx .sgo-msg.err{background:rgba(244,63,94,.1);color:#e11d48}
+.sgo-cf.fx .sgo-msg.run{background:rgba(14,165,233,.1);color:#0369a1}
+#sgo-send{z-index:99990}.sgo-cf.fx{z-index:99995}
 </style><script id="sgo-js">(function(){
 if(typeof sgInboxRender!=="function")return;
 var E=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
-function jOf(d){return String((d&&d.jenis)||"").trim()||((typeof SGP!=="undefined"&&SGP.jenisMap)||{})[d&&d.id]||"Tanpa jenis"}
 function pend(){return(typeof SGP!=="undefined"&&SGP.inbox&&SGP.inbox.pending)||[]}
-function group(j){return pend().filter(function(d){return jOf(d)===j&&!d.needOpen})}
+function sig(){return pend().filter(function(d){return!d.needOpen})}
 function title(d){return typeof sgDocTitle==="function"?sgDocTitle(d):(d.name||"Dokumen")}
+function me(){return SGP.me&&SGP.me.name||""}
 function savedSig(){try{return SGP.lastSig||(typeof SGS!=="undefined"&&SGS.sig)||""}catch(e){return SGP.lastSig||""}}
-/* 1) tombol "TTD semua" di judul kategori, kotak bawah dihapus */
-function decorate(){document.querySelectorAll(".sgg .sgg-all").forEach(function(a){a.remove()});document.querySelectorAll(".sg-card").forEach(function(c){var a=c.querySelector(":scope>.sg-ibx-all"),s=c.querySelector(":scope>[data-sgs]");if(a&&s){var w=document.createElement("div");w.className="sgo-bar";c.insertBefore(w,a);w.appendChild(a);w.appendChild(s)}});document.querySelectorAll(".sg-ibx-all small").forEach(function(s){if(/dicentang/.test(s.textContent))s.textContent=s.textContent.replace("semua dokumen yang dicentang","semua dokumen")})}
-var R=sgInboxRender;window.sgInboxRender=sgInboxRender=function(){var r=R.apply(this,arguments);try{decorate()}catch(e){console.warn("sgo",e)}return r};var T0=null;try{new MutationObserver(function(){if(!document.querySelector(".sgg"))return;clearTimeout(T0);T0=setTimeout(function(){try{decorate()}catch(e){}},60)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
-/* 2) "Lihat" pada dokumen yang satu kategorinya lebih dari satu -> buka semua sekaligus */
-if(typeof sgInboxOpen==="function"){var O=sgInboxOpen;window.sgInboxOpen=sgInboxOpen=function(i){try{var d=pend()[i];if(d&&!d.needOpen){var g=group(jOf(d));if(g.length>1)return sgOpenJenis(jOf(d),d.id)}}catch(e){}return O.apply(this,arguments)}}
-/* 3) layar gabungan */
-window.sgOpenJenis=function(j,startId){var docs=group(j);if(!docs.length)return;if(startId){docs.sort(function(a,b){return(a.id===startId?-1:0)-(b.id===startId?-1:0)})}
-var skipN=pend().filter(function(d){return jOf(d)===j&&d.needOpen}).length;var me=SGP.me&&SGP.me.name||"";var st={};docs.forEach(function(d){st[d.id]=""});var cur=0;
-var o=document.createElement("div");o.id="sgo";
-o.innerHTML='<div class="sgo-h"><div class="min-w-0 flex-1"><b>'+E(j)+'</b><small>'+docs.length+' dokumen · klik kotak untuk tanda tangan, lewati yang tidak ingin ditandatangani</small></div><div class="sgo-nav"><button type="button" data-p aria-label="Dokumen sebelumnya"><i class="fa-solid fa-chevron-left"></i></button><span id="sgo-pos">1/'+docs.length+'</span><button type="button" data-n aria-label="Dokumen berikutnya"><i class="fa-solid fa-chevron-right"></i></button></div><button type="button" class="icon-btn" data-x aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div>'
-+'<div class="sgo-b" id="sgo-b">'+(skipN?'<div class="sgo-skip"><i class="fa-solid fa-circle-info"></i> '+skipN+' dokumen '+E(j)+' lain punya paraf / isian — buka terpisah dari daftar.</div>':'')
-+docs.map(function(d,i){return '<section class="sgo-doc" data-i="'+i+'"><div class="sgo-dt"><span class="n">'+(i+1)+'</span><div class="min-w-0 flex-1"><span class="sgo-nm">'+E(title(d))+'</span><small>Dari '+E(d.createdBy||"")+' · '+(d.boxes||0)+' kotak</small></div><span class="sgo-st" data-st></span></div><div class="sgo-acts"><button type="button" class="btn btn-primary" data-sign><i class="fa-solid fa-signature"></i>Tanda tangani dokumen ini</button><button type="button" class="btn btn-ghost" data-skip><i class="fa-solid fa-forward"></i>Lewati</button></div><div class="sgo-pages"><div class="sgo-load"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i>Memuat dokumen…</div></div></section>'}).join("")+'</div>'
-+'<div class="sgo-f"><span class="sgo-sum" id="sgo-sum"></span><button type="button" class="btn btn-primary" id="sgo-go"><i class="fa-solid fa-paper-plane"></i>Kirim</button></div>';
-document.body.appendChild(o);var html=document.documentElement,prevOv=html.style.overflow;html.style.overflow="hidden";
-var close=function(){o.remove();html.style.overflow=prevOv};o.querySelector("[data-x]").onclick=close;
-var body=o.querySelector("#sgo-b"),secs=[].slice.call(o.querySelectorAll(".sgo-doc"));
-function go(i){cur=Math.max(0,Math.min(docs.length-1,i));body.scrollTo({top:secs[cur].offsetTop-8,behavior:"smooth"})}
-o.querySelector("[data-p]").onclick=function(){go(cur-1)};o.querySelector("[data-n]").onclick=function(){go(cur+1)};
-body.addEventListener("scroll",function(){var y=body.scrollTop+40,k=0;secs.forEach(function(s,i){if(s.offsetTop<=y)k=i});cur=k;o.querySelector("#sgo-pos").textContent=(k+1)+"/"+docs.length},{passive:true});
-function paint(){var n=0,s=0;docs.forEach(function(d,i){var v=st[d.id],sec=secs[i];sec.classList.toggle("ok",v==="sign");sec.classList.toggle("skip",v==="skip");sec.querySelector("[data-st]").innerHTML=v==="sign"?'<i class="fa-solid fa-circle-check"></i>Ditandatangani':v==="skip"?'<i class="fa-solid fa-forward"></i>Dilewati':"Belum";var sb=sec.querySelector("[data-sign]");sb.innerHTML=v==="sign"?'<i class="fa-solid fa-rotate-left"></i>Batalkan tanda tangan':'<i class="fa-solid fa-signature"></i>Tanda tangani dokumen ini';sb.className="btn "+(v==="sign"?"btn-ghost":"btn-primary");var kb=sec.querySelector("[data-skip]");kb.innerHTML=v==="skip"?'<i class="fa-solid fa-rotate-left"></i>Batal lewati':'<i class="fa-solid fa-forward"></i>Lewati';sec.querySelectorAll(".sgo-box").forEach(function(b){b.classList.toggle("on",v==="sign");b.innerHTML=v==="sign"&&SGP.lastSig?'<img src="'+SGP.lastSig+'" alt="">':'<em>'+E(me)+'</em>'});v==="sign"&&n++;v==="skip"&&s++});var left=docs.length-n-s;o.querySelector("#sgo-sum").innerHTML='<b>'+n+'</b> dari '+docs.length+' ditandatangani'+(s?' · '+s+' dilewati':'')+(left?' · <span class="sgo-left">'+left+' belum</span>':'');o.querySelector("#sgo-go").disabled=!n}
-var jb=document.createElement("button");jb.type="button";jb.id="sgo-jump";o.querySelector(".sgo-f").appendChild(jb);function bTop(b){return b.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop}function nb(){var y=body.scrollTop+body.clientHeight/2,list=[];secs.forEach(function(s,i){if(st[docs[i].id])return;[].forEach.call(s.querySelectorAll(".sgo-box"),function(b){list.push(b)})});if(!list.length)return null;return list.filter(function(b){return bTop(b)>y+10})[0]||list[0]}function pg(b){var p=b.closest(".sg-page");if(!p)return"";return[].indexOf.call(p.parentNode.querySelectorAll(".sg-page"),p)+1}function jmp(){var b=nb();if(!b){jb.style.display="none";return}jb.style.display="";jb.innerHTML='<i class="fa-solid fa-forward"></i>Kotak berikutnya <b>Hal '+pg(b)+"</b>"}jb.onclick=function(){var b=nb();if(!b)return;body.scrollTo({top:bTop(b)-body.clientHeight/2+30,behavior:"smooth"});b.classList.add("sgo-flash");setTimeout(function(){b.classList.remove("sgo-flash")},1300)};body.addEventListener("scroll",jmp,{passive:true});var _p=paint;paint=function(){_p();jmp()};
-async function needSig(){if(SGP.lastSig)return true;var s=savedSig();if(!s){s=await sgPad(me);if(!s)return false}SGP.lastSig=s;return true}
-async function sign(i){var d=docs[i];if(st[d.id]==="sign"){st[d.id]="";return paint()}if(!await needSig())return;st[d.id]="sign";paint();if(i<docs.length-1&&docs.slice(i+1).some(function(x){return!st[x.id]}))setTimeout(function(){go(i+1)},350)}
-secs.forEach(function(sec,i){sec.querySelector("[data-sign]").onclick=function(){sign(i)};sec.querySelector("[data-skip]").onclick=function(){var d=docs[i];st[d.id]=st[d.id]==="skip"?"":"skip";paint();st[d.id]==="skip"&&i<docs.length-1&&setTimeout(function(){go(i+1)},250)}});
-docs.forEach(function(d,i){try{typeof sgMarkOpened==="function"&&sgMarkOpened(d.id)}catch(e){}var host=secs[i].querySelector(".sgo-pages");sbRpc("sg_auth",{p_t:d.t,p_signer:d.signer,p_pin:SGP.me.pin},9e4).then(function(r){if(!r||!r.pdf)throw new Error((r&&r.error)||"Dokumen tidak bisa dimuat");var fs=(r.doc&&r.doc.fields||[]).filter(function(f){return f.signer===d.signer});return sgRenderPdf(host,b64ToBytes(r.pdf),900,function(P,k){fs.filter(function(f){return+f.page===k}).forEach(function(f){var b=document.createElement("button");b.type="button";b.className="sgo-box";b.title="Klik untuk tanda tangan";b.style.cssText="left:"+(f.x*P.w)+"px;top:"+(f.y*P.h)+"px;width:"+(f.w*P.w)+"px;height:"+(f.h*P.h)+"px";b.onclick=function(){if(st[d.id]!=="sign")sign(i)};P.layer.appendChild(b)});paint()})}).catch(function(e){host.innerHTML='<div class="sgo-load err">'+E(e.message)+'</div>'})});
-o.querySelector("#sgo-go").onclick=function(){var ds=docs.filter(function(d){return st[d.id]==="sign"});if(!ds.length)return;var sk=docs.length-ds.length;var c=document.createElement("div");c.className="sgo-cf";c.innerHTML='<div class="sgo-cfc"><b class="sgo-cft">Konfirmasi tanda tangan</b><div class="sgo-cfsig">'+(SGP.lastSig?'<img src="'+SGP.lastSig+'" alt="TTD">':'')+'</div><label class="sgo-ag"><input type="checkbox" id="sgo-agree" class="mt-0.5 w-4 h-4 accent-indigo-600"><span>Saya <b>'+E(me)+'</b> setuju menandatangani <b>'+ds.length+' dokumen '+E(j)+'</b> secara elektronik'+(sk?' ('+sk+' tidak ditandatangani)':'')+'.</span></label><p class="sgo-msg" id="sgo-msg"></p><div class="sgo-row"><button type="button" class="btn btn-ghost" data-c>Batal</button><button type="button" class="btn btn-primary" data-ok><i class="fa-solid fa-paper-plane"></i>Kirim '+ds.length+' dokumen</button></div></div>';o.appendChild(c);c.querySelector("[data-c]").onclick=function(){c.remove()};
+var SGO=window.__SGO={signed:{},excl:{}};
+async function needSig(){if(SGP.lastSig)return true;var s=savedSig();if(!s){s=await sgPad(me());if(!s)return false;try{if(typeof SGS!=="undefined"&&SGS.want&&typeof sgSigSave==="function")sgSigSave(s,true)}catch(e){}}SGP.lastSig=s;return true}
+/* tanda tangan langsung: semua / satu dokumen */
+window.sgSignAll=async function(ids){var all=sig(),list=ids&&ids.length?all.filter(function(d){return ids.indexOf(d.id)>=0}):all;if(!list.length){showToast("Tidak ada dokumen yang bisa ditandatangani sekaligus","error");return}if(!await needSig())return;list.forEach(function(d){SGO.signed[d.id]=true});decorate()};
+try{sgSignAll=window.sgSignAll}catch(e){}
+window.sgoUnsign=function(id){delete SGO.signed[id];delete SGO.excl[id];decorate()};
+function decorate(){
+document.querySelectorAll(".sgg .sgg-all").forEach(function(a){a.remove()});
+document.querySelectorAll(".sg-card").forEach(function(c){var a=c.querySelector(":scope>.sg-ibx-all"),s=c.querySelector(":scope>[data-sgs]");if(a&&s){var w=document.createElement("div");w.className="sgo-bar";c.insertBefore(w,a);w.appendChild(a);w.appendChild(s)}});
+document.querySelectorAll(".sg-ibx-all small").forEach(function(s){if(/dicentang/.test(s.textContent))s.textContent=s.textContent.replace("semua dokumen yang dicentang","semua dokumen")});
+var ids={};sig().forEach(function(d){ids[d.id]=1});Object.keys(SGO.signed).forEach(function(k){if(!ids[k]){delete SGO.signed[k];delete SGO.excl[k]}});
+document.querySelectorAll(".sg-ibx-item:not(.done)").forEach(function(r){var b=r.querySelector('.sg-ibx-btns button.btn-primary,.sg-ibx-btns button[data-sgo-id]');if(!b)return;var id=b.getAttribute("data-sgo-id");if(!id){var m=/sgSignAll\(\['([^']+)'\]\)/.exec(b.getAttribute("onclick")||"");if(!m)return;id=m[1];b.setAttribute("data-sgo-id",id)}
+var on=!!SGO.signed[id],st=on?"1":"0";if(b.getAttribute("data-sgo-s")===st)return;b.setAttribute("data-sgo-s",st);var pill=r.querySelector(".sgo-pill");
+if(on){b.setAttribute("onclick","sgoUnsign('"+id+"')");b.className="btn btn-ghost !py-1.5";b.innerHTML='<i class="fa-solid fa-rotate-left"></i>Batalkan';r.classList.add("sgo-signed");if(!pill){pill=document.createElement("span");pill.className="sg-ibx-st ok sgo-pill";pill.innerHTML='<i class="fa-solid fa-circle-check"></i>Tertanda tangan';var bt=r.querySelector(".sg-ibx-btns");bt.parentNode.insertBefore(pill,bt)}}
+else{b.setAttribute("onclick","sgSignAll(['"+id+"'])");b.className="btn btn-primary !py-1.5";b.innerHTML='<i class="fa-solid fa-pen-nib"></i>Tanda tangani';r.classList.remove("sgo-signed");pill&&pill.remove()}});
+var all=sig(),left=all.filter(function(d){return!SGO.signed[d.id]}).length;
+document.querySelectorAll(".sg-ibx-all").forEach(function(a){var bt=a.querySelector(".btn");a.style.display=left?"":"none";if(bt&&left){var t="Tanda tangani semua ("+left+")";if(bt.textContent.trim()!==t)bt.innerHTML='<i class="fa-solid fa-signature"></i>'+t}});
+var el=document.getElementById("sgo-send");
+if(all.length&&!left&&document.querySelector(".sg-ibx-item:not(.done)")){if(!el){el=document.createElement("div");el.id="sgo-send";el.innerHTML='<button type="button" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i><span></span></button>';el.querySelector("button").onclick=confirmSend;document.body.appendChild(el)}var sp=el.querySelector("span"),t="Kirim "+all.length+" dokumen";if(sp.textContent!==t)sp.textContent=t;document.body.classList.add("sgo-hassend")}else{el&&el.remove();document.body.classList.remove("sgo-hassend")}}
+var R=sgInboxRender;window.sgInboxRender=sgInboxRender=function(){var r=R.apply(this,arguments);try{decorate()}catch(e){console.warn("sgo",e)}return r};
+var q=0;try{new MutationObserver(function(){if(q)return;q=requestAnimationFrame(function(){q=0;try{decorate()}catch(e){}})}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+/* konfirmasi sekali sebelum kirim */
+function confirmSend(){var ds=sig().filter(function(d){return SGO.signed[d.id]});if(!ds.length)return;var c=document.createElement("div");c.className="sgo-cf fx";
+c.innerHTML='<div class="sgo-cfc"><b class="sgo-cft">Konfirmasi tanda tangan</b><div class="sgo-cfsig">'+(SGP.lastSig?'<img src="'+SGP.lastSig+'" alt="TTD">':'')+'</div>'+(ds.length>1?'<div class="sgo-hint">Ketuk dokumen yang tidak ingin ditandatangani:</div><div class="sgo-chips">'+ds.map(function(d){return'<button type="button" class="sgo-chip'+(SGO.excl[d.id]?' x':'')+'" data-id="'+E(d.id)+'">'+E(title(d))+'</button>'}).join("")+'</div>':'')+'<label class="sgo-ag"><input type="checkbox" id="sgo-agree" class="mt-0.5 w-4 h-4 accent-indigo-600"><span id="sgo-sent"></span></label><p class="sgo-msg" id="sgo-msg"></p><div class="sgo-row"><button type="button" class="btn btn-ghost" data-c>Batal</button><button type="button" class="btn btn-primary" data-ok></button></div></div>';
+document.body.appendChild(c);
+function inc(){return ds.filter(function(d){return!SGO.excl[d.id]})}
+function paint(){var i=inc(),ex=ds.filter(function(d){return SGO.excl[d.id]}).map(title);c.querySelector("#sgo-sent").innerHTML='Saya <b>'+E(me())+'</b> setuju menandatangani <b>'+i.length+' dokumen</b> secara elektronik'+(ex.length?', kecuali: <b>'+ex.map(E).join(", ")+'</b>':'')+'.';var ok=c.querySelector("[data-ok]");ok.disabled=!i.length;ok.innerHTML='<i class="fa-solid fa-paper-plane"></i>Kirim '+i.length+' dokumen';[].forEach.call(c.querySelectorAll(".sgo-chip"),function(b){b.classList.toggle("x",!!SGO.excl[b.getAttribute("data-id")])})}
+[].forEach.call(c.querySelectorAll(".sgo-chip"),function(b){b.onclick=function(){var id=b.getAttribute("data-id");SGO.excl[id]?delete SGO.excl[id]:SGO.excl[id]=1;paint()}});
+paint();
+c.querySelector("[data-c]").onclick=function(){c.remove()};
 var msg=function(t,k){var m=c.querySelector("#sgo-msg");m.className="sgo-msg "+(k||"err");m.innerHTML=t};
-c.querySelector("[data-ok]").onclick=async function(){if(!c.querySelector("#sgo-agree").checked)return msg("Centang persetujuan terlebih dahulu");var b=this;b.disabled=true;c.querySelector("[data-c]").disabled=true;var ok=0,bad=[],fin=[];for(var i=0;i<ds.length;i++){var d=ds[i];msg('<i class="fa-solid fa-circle-notch fa-spin mr-1"></i>Mengirim '+(i+1)+' / '+ds.length+': '+E(title(d)),"run");try{var r=await sbRpc("sg_submit",{p_t:d.t,p_signer:d.signer,p_pin:SGP.me.pin,p_image:SGP.lastSig},6e4);ok++;r&&r.allSigned&&fin.push({x:d,bundle:r.bundle})}catch(e){bad.push(title(d)+": "+e.message)}}
-close();showToast(ok+" dokumen "+j+" berhasil ditandatangani"+(bad.length?" · "+bad.length+" gagal":""),bad.length?"error":"success",7e3);bad.length&&console.warn(bad);try{await sgInboxShow(true)}catch(e){}if(fin.length&&typeof sgFinalQueue==="function")sgFinalQueue(fin)}};
-paint();if(startId)setTimeout(function(){body.scrollTop=0},50)};
+c.querySelector("[data-ok]").onclick=async function(){var list=inc();if(!list.length)return;if(!c.querySelector("#sgo-agree").checked)return msg("Centang persetujuan terlebih dahulu");var b=this;b.disabled=true;c.querySelector("[data-c]").disabled=true;var ok=0,bad=[],fin=[];
+for(var i=0;i<list.length;i++){var d=list[i];msg('<i class="fa-solid fa-circle-notch fa-spin mr-1"></i>Mengirim '+(i+1)+' / '+list.length+': '+E(title(d)),"run");try{var r=await sbRpc("sg_submit",{p_t:d.t,p_signer:d.signer,p_pin:SGP.me.pin,p_image:SGP.lastSig},6e4);ok++;delete SGO.signed[d.id];r&&r.allSigned&&fin.push({x:d,bundle:r.bundle})}catch(e){bad.push(title(d)+": "+e.message)}}
+ds.forEach(function(d){if(SGO.excl[d.id]){delete SGO.signed[d.id];delete SGO.excl[d.id]}});
+c.remove();showToast(ok+" dokumen berhasil ditandatangani"+(bad.length?" · "+bad.length+" gagal":""),bad.length?"error":"success",7e3);bad.length&&console.warn(bad);try{await sgInboxShow(true)}catch(e){}if(fin.length&&typeof sgFinalQueue==="function")sgFinalQueue(fin)}}
 })();
 (function(){
 function st(){try{if(typeof Notification==="undefined")return"none";if(Notification.permission==="denied")return"blocked";if(Notification.permission==="granted"&&localStorage.getItem("sgapp_push"))return"on";return"ask"}catch(e){return"none"}}
@@ -7608,5 +7644,23 @@ try{new MutationObserver(sch).observe(document.body,{childList:true,subtree:true
 sch();
 })();
 
-</script></body>
+</script><script id="sgk-js">(function(){
+if(typeof sgJenisOpts!=="function")return;
+var KEY="sg_jenis_hide";
+function isH(){try{return!!currentUser&&/^hasanudin$/i.test(String(currentUser.username||""))}catch(e){return false}}
+function hidden(){try{var a=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+var esc=function(b){return String(b==null?"":b).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+window.sgJenisOpts=function(){var cur=typeof SGW!=="undefined"&&SGW.jenis||"",h=hidden();return'<option value="">— Pilih jenis dokumen —</option>'+(window.SGJ||[]).filter(function(k){return h.indexOf(k)<0||k===cur}).map(function(k){return'<option value="'+esc(k)+'"'+(k===cur?" selected":"")+">"+esc(k)+"</option>"}).join("")};
+try{sgJenisOpts=window.sgJenisOpts}catch(e){}
+function refill(){var s=document.getElementById("sgw-jenis");if(!s)return;var v=s.value;s.innerHTML=sgJenisOpts();s.value=v}
+window.sgJenisHide=function(){if(!isH())return;var s=document.getElementById("sgw-jenis"),v=s&&s.value;if(!v){showToast("Pilih kategori yang akan dihapus dulu","error",4e3);return}
+if(!confirm('Hapus kategori "'+v+'" dari daftar?\nDokumen yang sudah memakai kategori ini tidak berubah.'))return;
+var h=hidden();h.indexOf(v)<0&&h.push(v);save(h);if(typeof SGW!=="undefined"&&SGW.jenis===v)SGW.jenis="";s.innerHTML=sgJenisOpts();s.value="";showToast('Kategori "'+v+'" dihapus dari daftar',"success",3e3)};
+var S0=window.sgJenisSave;if(typeof S0==="function"){window.sgJenisSave=async function(){var i=document.getElementById("sgw-jenis-new"),n=i&&i.value.replace(/\s+/g," ").trim();var r=await S0.apply(this,arguments);if(n){var h=hidden(),k=h.indexOf(n);if(k>=0){h.splice(k,1);save(h);refill()}}return r};try{sgJenisSave=window.sgJenisSave}catch(e){}}
+function inject(){var s=document.getElementById("sgw-jenis"),b=document.getElementById("sgw-jenis-del");if(!s)return;if(!isH()){b&&b.remove();return}if(b)return;var row=s.parentNode;if(!row)return;b=document.createElement("button");b.type="button";b.id="sgw-jenis-del";b.className="btn btn-ghost shrink-0 text-rose-600";b.title="Hapus kategori dari daftar";b.innerHTML='<i class="fa-solid fa-trash-can"></i>';b.onclick=window.sgJenisHide;row.appendChild(b)}
+var q=0;try{new MutationObserver(function(){if(q)return;q=requestAnimationFrame(function(){q=0;try{inject()}catch(e){}})}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+})();
+</script>
+</body>
 </html>
