@@ -7696,5 +7696,94 @@ window.suratLoad=function(force){
 };
 })();
 </script>
+<script id="sgn-js">(function(){if(typeof suratRender!=="function"||typeof suratModal!=="function"||typeof callApi!=="function")return;
+var NOP=window.NOP={items:[],loaded:false,loading:false,last:""};
+function can(){try{return!!canSuratEdit()}catch(e){return false}}
+function $$(i){return document.getElementById(i)}
+function fd(iso){try{return new Date(iso).toLocaleDateString("id-ID",{day:"2-digit",month:"short"})}catch(e){return""}}
+function types(){return suratVisible().filter(function(t){return t.no>0&&t.code&&t.att>0})}
+function ui(){
+ var v=$$("view-surat");if(!v)return;
+ var ok=can(),btn=$$("nop-btn"),pan=$$("nop-panel");
+ if(!ok){if(btn)btn.remove();if(pan)pan.remove();return}
+ if(!btn){var add=v.querySelector('button[onclick="suratOpenForm()"]');if(add){btn=document.createElement("button");btn.id="nop-btn";btn.className="btn btn-ghost";btn.title="Pesan nomor surat — belum masuk spreadsheet sampai file surat bertanda tangan diunggah";btn.setAttribute("onclick","nopOpen()");btn.innerHTML='<i class="fa-solid fa-ticket mr-1"></i>Pesan Nomor';add.parentNode.insertBefore(btn,add)}}
+ if(!NOP.loaded&&!NOP.loading&&typeof isServerMode==="function"&&isServerMode()&&!(SURAT.readOnly&&!SURAT.fromCache)){NOP.loading=true;callApi("nop.list",{},60000).then(function(r){NOP.items=r.items||[]}).catch(function(){}).then(function(){NOP.loading=false;NOP.loaded=true;ui()})}
+ var tp=v.querySelector(".glass-panel");if(!tp)return;
+ var html=NOP.items.length?'<div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-ticket text-amber-600"></i><b class="text-[12px] text-slate-900 dark:text-white">Nomor dipesan</b><span class="text-[10.5px] text-slate-500">belum masuk spreadsheet — dicatat saat surat bertanda tangan diunggah</span><span class="ml-auto px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-mono font-bold">'+NOP.items.length+'</span></div><div class="space-y-1.5">'+NOP.items.map(function(i){return'<div class="flex items-center gap-2 flex-wrap p-2 rounded-xl border border-amber-500/30 bg-amber-500/5"><b class="font-mono text-[12px] text-slate-900 dark:text-white">'+esc(i.no)+'</b><span class="px-2 py-0.5 rounded-full bg-slate-500/10 text-[10px] font-bold text-slate-600 dark:text-slate-300">'+esc(i.label||i.sheet)+'</span><span class="flex-1 min-w-[120px] truncate text-[11px] text-slate-500">'+esc(i.tentang||"")+'</span><span class="text-[10px] text-slate-400">'+fd(i.at)+'</span><button class="btn btn-primary" style="padding:5px 10px;font-size:11px" onclick="nopUpload(\''+i.id+'\')"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Upload surat</button><button class="btn btn-ghost" style="padding:5px 10px;font-size:11px" data-nop-rel="'+i.id+'" onclick="nopRelease(this)"><i class="fa-solid fa-xmark mr-1"></i>Lepas</button></div>'}).join("")+'</div>':"";
+ if(!html){if(pan)pan.remove();NOP.last="";return}
+ if(!pan){pan=document.createElement("div");pan.id="nop-panel";pan.className="glass-panel rounded-2xl p-3 mb-3";tp.parentNode.insertBefore(pan,tp)}
+ if(html!==NOP.last){pan.innerHTML=html;NOP.last=html}
+}
+var r0=suratRender;window.suratRender=function(){var r=r0.apply(this,arguments);try{ui()}catch(e){}return r};
+window.nopOpen=function(){
+ if(!can())return;
+ if(!isServerMode())return void showToast("Pesan nomor membutuhkan backend Apps Script","error");
+ var T=types();if(!T.length)return void showToast("Belum ada jenis surat berkode penomoran dan lampiran","error",6e3);
+ var cur=(typeof suratTab==="function"&&suratTab(SURAT.tab)||{sheets:[]}).sheets||[];var def=(T.find(function(t){return cur.indexOf(t.key)>=0})||T[0]).key;
+ suratModal('<div class="flex items-center justify-between mb-4"><h3 class="text-base font-extrabold text-slate-900 dark:text-white"><i class="fa-solid fa-ticket text-amber-600 mr-1.5"></i>Pesan Nomor Surat</h3><button onclick="suratCloseForm()" class="icon-btn"><i class="fa-solid fa-xmark"></i></button></div><div class="space-y-3"><div><label class="ulabel">Jenis surat</label><select id="nop-sheet" class="field w-full">'+T.map(function(t){return'<option value="'+t.key+'"'+(t.key===def?" selected":"")+">"+esc(t.label)+"</option>"}).join("")+'</select></div><div><label class="ulabel">Tentang <span class="font-normal text-slate-400">(opsional, bisa diisi saat upload)</span></label><textarea id="nop-tentang" rows="2" class="field w-full" placeholder="mis. Mekanisme Take Over"></textarea></div><p class="text-[10.5px] text-slate-500"><i class="fa-solid fa-circle-info mr-1"></i>Nomor diambil berikutnya (bulan sesuai hari ini) dan <b>belum dicatat di spreadsheet</b>. Baris baru muncul di Directory Arsip saat file surat bertanda tangan diunggah.</p><p id="nop-err" class="hidden p-2.5 rounded-lg bg-rose-500/10 text-[11px] font-semibold text-rose-600"></p><div class="flex gap-2 pt-1"><button onclick="suratCloseForm()" class="btn btn-ghost flex-1">Batal</button><button id="nop-go" onclick="nopGo()" class="btn btn-primary flex-1"><i class="fa-solid fa-ticket"></i>Pesan Nomor</button></div></div>');
+};
+window.nopGo=async function(){
+ var b=$$("nop-go"),e=$$("nop-err");if(!b||b.disabled)return;
+ var sheet=$$("nop-sheet").value,tentang=($$("nop-tentang").value||"").trim();
+ b.disabled=true;b.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i>Memesan…';e&&e.classList.add("hidden");
+ try{
+  var r=await callApi("nop.reserve",{sheet:sheet,tentang:tentang},6e4);
+  NOP.items=r.items||NOP.items.concat([r.item]);NOP.loaded=true;ui();
+  var it=r.item;
+  suratModal('<div class="text-center py-2"><div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center mx-auto mb-3"><i class="fa-solid fa-ticket text-xl"></i></div><p class="text-[11px] text-slate-500">Nomor '+esc(it.label||"")+' untuk Anda</p><p class="font-mono text-xl font-extrabold text-slate-900 dark:text-white my-1.5 select-all">'+esc(it.no)+'</p><p class="text-[10.5px] text-slate-500 mb-4">Belum masuk spreadsheet. Setelah surat ditandatangani, klik <b>Upload surat</b> pada daftar Nomor dipesan.</p><div class="flex gap-2"><button class="btn btn-ghost flex-1" onclick="copyText('+jsArg(it.no)+',\'Nomor disalin\')"><i class="fa-solid fa-copy"></i>Salin</button><button class="btn btn-primary flex-1" onclick="suratCloseForm()">Selesai</button></div></div>');
+ }catch(x){b.disabled=false;b.innerHTML='<i class="fa-solid fa-ticket"></i>Pesan Nomor';var m=String(x.message||x);if(/tidak dikenal/i.test(m))m="Apps Script utama belum versi v89 (Kode_v89.gs). Pasang dulu, lalu coba lagi.";if(e){e.textContent=m;e.classList.remove("hidden")}}
+};
+window.nopRelease=function(btn){
+ var id=btn.getAttribute("data-nop-rel");
+ if(btn.dataset.sure!=="1"){btn.dataset.sure="1";btn.innerHTML='<i class="fa-solid fa-triangle-exclamation mr-1"></i>Yakin lepas?';setTimeout(function(){if(btn.isConnected){btn.dataset.sure="";btn.innerHTML='<i class="fa-solid fa-xmark mr-1"></i>Lepas'}},4e3);return}
+ btn.disabled=true;
+ callApi("nop.release",{id:id},6e4).then(function(r){NOP.items=r.items||NOP.items.filter(function(i){return i.id!==id});ui();showToast("Nomor dilepas","success")}).catch(function(x){btn.disabled=false;showToast(x.message||"Gagal melepas nomor","error",6e3)});
+};
+window.nopUpload=function(id){
+ var it=NOP.items.filter(function(i){return i.id===id})[0];if(!it)return;
+ if(SURAT.readOnly)return void showToast("Upload surat butuh Apps Script yang aktif","error",6e3);
+ SURAT.form={edit:false,sheet:it.sheet,origSheet:it.sheet,row:0,item:null,suggested:"",no:it.no,tentang:it.tentang||"",slot:"att",resId:it.id};SURAT.file=null;
+ suratRenderForm();tweak();
+};
+function tweak(){
+ var f=SURAT.form;if(!f||!f.resId)return;
+ var s=$$("sf-sheet");if(s)s.disabled=true;
+ var n=$$("sf-no");if(n){n.readOnly=true;n.style.opacity=".75";var g=n.parentNode.querySelector('button[onclick="suratSuggest(true)"]');if(g)g.remove();var h=n.parentNode.parentNode.querySelector("p");if(h)h.textContent="Nomor dipesan — tidak bisa diubah. Dicatat di spreadsheet bersama file surat."}
+ var lb=document.querySelector("#sf-drop");if(lb){var lab=lb.parentNode.querySelector("label.ulabel span");if(lab)lab.textContent="(wajib — surat bertanda tangan)";var note=lb.parentNode.querySelector("p.text-\\[10\\.5px\\]");if(note)note.innerHTML='<i class="fa-solid fa-circle-info mr-1"></i>Nomor ini baru dicatat di spreadsheet setelah file diunggah.'}
+ var sv=$$("sf-save");if(sv)sv.innerHTML='<i class="fa-solid fa-cloud-arrow-up"></i>Upload & Catat';
+}
+var s0=suratSave;window.suratSave=function(){var f=SURAT.form;if(f&&f.resId&&!SURAT.file){suratKeepInputs();suratErr("Lampirkan file surat yang sudah ditandatangani. Nomor baru dicatat di spreadsheet bersama file.");return}return s0.apply(this,arguments)};
+var c0=callApi;window.callApi=function(a,p,t){
+ if(a==="surat.save"&&SURAT.form&&SURAT.form.resId){var id=SURAT.form.resId;p=Object.assign({},p,{resId:id});
+  return Promise.resolve(c0.call(this,a,p,t)).then(function(r){NOP.items=NOP.items.filter(function(i){return i.id!==id});try{Promise.resolve(c0("nop.release",{id:id},6e4)).catch(function(){})}catch(e){}setTimeout(ui,0);return r})}
+ return c0.apply(this,arguments)};
+})();
+</script>
+<script id="sgd-js">(function(){if(typeof sdLoadBlob!=="function"||typeof callApi!=="function")return;
+function note(msg){try{var f=document.querySelector("#sd-preview .sd-pv > div:last-child");if(!f)return;var e=document.getElementById("sd-why");if(!e){e=document.createElement("div");e.id="sd-why";e.style.cssText="width:100%;font-weight:700;color:#e11d48";f.appendChild(e)}e.textContent=msg}catch(x){}}
+window.sdLoadBlob=async function(b){
+ var k=document.getElementById("sd-frame");if(!k)return;
+ var fb=function(){if(document.getElementById("sd-frame")===k)k.src=k.dataset.fb};
+ try{
+  if(!isServerMode()||!b.url)return void fb();
+  var w=b.id||b.url,S=SDBLOB[w];
+  if(!S){
+   var r=await callApi("att.fetch",{url:b.url},18e4),x=atob(r.b64||""),T=new Uint8Array(x.length);
+   for(var i=0;i<x.length;i++)T[i]=x.charCodeAt(i);
+   var P=String(r.mime||"");
+   if(!/pdf|^image\//i.test(P)){SDBLOB[w]="-";return void fb()}
+   S=SDBLOB[w]=URL.createObjectURL(new Blob([T],{type:P}))
+  }
+  if(S==="-")return void fb();
+  if(document.getElementById("sd-frame")===k)k.src=S
+ }catch(e){
+  var m=String(e&&e.message||e||"");
+  if(/login ulang|sesi/i.test(m))note("Sesi berakhir — login ulang lalu buka file lagi.");
+  else note("Server tidak bisa mengambil file: "+m.slice(0,160)+" — memakai pratinjau Google Drive (butuh akun Google yang punya akses).");
+  fb()
+ }
+};
+})();
+</script>
 </body>
 </html>
