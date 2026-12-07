@@ -2190,10 +2190,9 @@ tr.q-bad > td { background: rgba(244,63,94,.07) !important; }
             <section id="view-surat" class="tab-view hidden space-y-5">
                 <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3 pl-1">
-                        <span class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-envelope-open-text"></i></span>
+                        
                         <div>
-                            <h2 class="text-sm font-extrabold text-slate-900 dark:text-white">Directory Arsip</h2>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Penomoran &amp; arsip surat — semua jenis surat, bisa ditambah jenis baru lewat Kelola Jenis</p>
+                            
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
@@ -7803,6 +7802,25 @@ document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.targe
  var nm=(a.getAttribute("title")||"").replace(/^Link belum terbaca[^:]*mencari /,"").replace(/ di Drive$/,"");ev.preventDefault();ev.stopPropagation();
  window.suratListViaKey().then(function(b){suratMergeLinks(SURAT.data,b);var u="";Object.keys(SURAT.data).forEach(function(k){(SURAT.data[k]||[]).forEach(function(r){if(!u&&r.att===nm&&r.link)u=r.link;if(!u&&r.att2===nm&&r.link2)u=r.link2})});suratRender();
   if(u)sdPreviewUrl(u,nm,nm);else showToast("Link "+nm+" tidak ada di spreadsheet","error")}).catch(function(e){showToast("Gagal baca link: "+((e&&e.message)||e),"error")})},true);
+})();
+</script><script id="sgh-js">(function(){var v0=document.getElementById("view-surat");if(!v0)return;
+var st=document.createElement("style");st.textContent=".sgh-card{display:none!important}.sgh-clone[hidden]{display:none!important}@media(max-width:767px){html[data-sgh=\"1\"] #mob-top{flex-wrap:nowrap!important}html[data-sgh=\"1\"] #mob-top>div:first-child{flex:1 1 0;min-width:0}html[data-sgh=\"1\"] #mob-top>div:first-child>div:first-child{display:none}html[data-sgh=\"1\"] #mob-top .tb-actions{flex:none!important;flex-wrap:nowrap!important;gap:3px}html[data-sgh=\"1\"] #mob-top .tb-btn,html[data-sgh=\"1\"] #mob-top .notif-bell,html[data-sgh=\"1\"] #mob-top [data-notif-slot]>*{width:30px!important;height:30px!important;min-width:0!important;padding:0!important;font-size:12px!important}html[data-sgh=\"1\"] #mob-top .tb-user{width:30px!important;height:30px!important}html[data-sgh=\"1\"] #mob-top .tb-av{width:28px!important;height:28px!important}}";document.head.appendChild(st);
+function acts(){return Array.prototype.filter.call(document.querySelectorAll(".tb-actions"),function(a){return a.querySelector('[onclick="toggleTheme()"]')})}
+function on(){var v=document.getElementById("view-surat");return !!v&&!v.classList.contains("hidden")}
+function card(){var v=document.getElementById("view-surat"),b=v&&v.querySelector('button[onclick="suratLoad(true)"]');return b?b.closest(".glass-panel"):null}
+function allowed(b){var p=b.getAttribute("data-perm");if(!p)return true;try{return !!can(p)}catch(e){return true}}
+function sync(){var c=card();if(!c)return;var src=Array.prototype.slice.call(c.querySelectorAll("button"));
+ acts().forEach(function(a){var th=a.querySelector('[onclick="toggleTheme()"]');
+  Array.prototype.forEach.call(a.querySelectorAll(".sgh-clone"),function(x){x.remove()});
+  src.forEach(function(b){var i=b.querySelector("i");if(!i)return;var x=document.createElement("button");
+   var oc=b.getAttribute("onclick");if(oc)x.setAttribute("onclick",oc);var dp=b.getAttribute("data-perm");if(dp)x.setAttribute("data-perm",dp);
+   x.className="tb-btn sgh-clone";x.innerHTML=i.outerHTML;x.title=b.title||b.textContent.replace(/\s+/g," ").trim();
+   x.hidden=!on()||!allowed(b);a.insertBefore(x,th)})});
+ c.classList.add("sgh-card")}
+function vis(){var s=on();document.documentElement.setAttribute("data-sgh",s?"1":"0");document.querySelectorAll(".sgh-clone").forEach(function(c){c.hidden=!s||!allowed(c)})}
+var r0=window.suratRender;if(typeof r0==="function")window.suratRender=function(){var x=r0.apply(this,arguments);try{sync();vis()}catch(e){}return x};
+try{new MutationObserver(vis).observe(v0,{attributes:true,attributeFilter:["class"]})}catch(e){}
+try{sync();vis()}catch(e){}
 })();
 </script></body>
 </html>
