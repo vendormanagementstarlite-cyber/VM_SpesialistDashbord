@@ -7785,7 +7785,8 @@ window.sdLoadBlob=async function(b){
 };
 })();
 </script>
-<script id="sgl-js">(function(){if(typeof suratRender!=="function"||typeof suratListViaKey!=="function"||typeof suratMergeLinks!=="function")return;
+<script id="sgl-js">window.SURAT_MAIN=true;
+(function(){if(typeof suratRender!=="function"||typeof suratListViaKey!=="function"||typeof suratMergeLinks!=="function")return;
 var S=window.SLK={err:"",tries:0,busy:false},lk=suratListViaKey;
 window.suratListViaKey=function(){return lk.apply(this,arguments).then(function(r){S.err="";return r},function(e){S.err=(e&&e.message)||String(e);throw e})};
 function miss(){var n=0;try{Object.keys(SURAT.data||{}).forEach(function(k){(SURAT.data[k]||[]).forEach(function(r){if((r.att&&!r.link)||(r.att2&&!r.link2))n++})})}catch(e){}return n}
