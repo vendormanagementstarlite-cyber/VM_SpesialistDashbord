@@ -7786,6 +7786,8 @@ window.sdLoadBlob=async function(b){
 })();
 </script>
 <script id="sgl-js">window.SURAT_MAIN=true;
+try{var _ok=(SURAT.types||[]).filter(function(t){return t&&t.title==="Persuratan"});
+if(_ok.length!==(SURAT.types||[]).length){SURAT.types=_ok.length?_ok:SURAT_DEFAULT_TYPES.slice();try{localStorage.setItem("starlite_surat_types",JSON.stringify(SURAT.types))}catch(e){}}}catch(e){}
 (function(){if(typeof suratRender!=="function"||typeof suratListViaKey!=="function"||typeof suratMergeLinks!=="function")return;
 var S=window.SLK={err:"",tries:0,busy:false},lk=suratListViaKey;
 window.suratListViaKey=function(){return lk.apply(this,arguments).then(function(r){S.err="";return r},function(e){S.err=(e&&e.message)||String(e);throw e})};
