@@ -7785,5 +7785,21 @@ window.sdLoadBlob=async function(b){
 };
 })();
 </script>
-</body>
+<script id="sgl-js">(function(){if(typeof suratRender!=="function"||typeof suratListViaKey!=="function"||typeof suratMergeLinks!=="function")return;
+var S=window.SLK={err:"",tries:0,busy:false},lk=suratListViaKey;
+window.suratListViaKey=function(){return lk.apply(this,arguments).then(function(r){S.err="";return r},function(e){S.err=(e&&e.message)||String(e);throw e})};
+function miss(){var n=0;try{Object.keys(SURAT.data||{}).forEach(function(k){(SURAT.data[k]||[]).forEach(function(r){if((r.att&&!r.link)||(r.att2&&!r.link2))n++})})}catch(e){}return n}
+function note(){var t=document.getElementById("surat-tabs");if(!t||!t.parentNode)return;var el=document.getElementById("sgl-note"),n=miss();
+ if(!n||S.busy||!S.tries){if(el)el.remove();return}
+ if(!el){el=document.createElement("div");el.id="sgl-note";el.style.cssText="margin:6px 0;padding:6px 10px;border-radius:10px;font-size:11px;background:rgba(244,63,94,.08);color:#be123c;border:1px solid rgba(244,63,94,.25)";t.parentNode.insertBefore(el,t.nextSibling)}
+ el.textContent=n+" lampiran belum terbaca link-nya"+(S.err?" — alasan: "+S.err:" (tidak ada link di spreadsheet)")+". Klik namanya untuk mencoba lagi."}
+function heal(){if(S.busy||S.tries>=3||!SURAT.loaded||SURAT.loading||!miss())return;S.busy=true;S.tries++;
+ window.suratListViaKey().then(function(b){suratMergeLinks(SURAT.data,b)}).catch(function(){}).then(function(){S.busy=false;suratRender();if(miss()&&S.tries<3)setTimeout(heal,3000)})}
+var r0=suratRender;window.suratRender=function(){var x=r0.apply(this,arguments);try{note();setTimeout(heal,S.tries?2500:50)}catch(e){}return x};
+document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.target.closest('a[title^="Link belum terbaca"]');if(!a)return;
+ var nm=(a.getAttribute("title")||"").replace(/^Link belum terbaca[^:]*mencari /,"").replace(/ di Drive$/,"");ev.preventDefault();ev.stopPropagation();
+ window.suratListViaKey().then(function(b){suratMergeLinks(SURAT.data,b);var u="";Object.keys(SURAT.data).forEach(function(k){(SURAT.data[k]||[]).forEach(function(r){if(!u&&r.att===nm&&r.link)u=r.link;if(!u&&r.att2===nm&&r.link2)u=r.link2})});suratRender();
+  if(u)sdPreviewUrl(u,nm,nm);else showToast("Link "+nm+" tidak ada di spreadsheet","error")}).catch(function(e){showToast("Gagal baca link: "+((e&&e.message)||e),"error")})},true);
+})();
+</script></body>
 </html>
