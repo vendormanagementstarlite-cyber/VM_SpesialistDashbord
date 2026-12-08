@@ -7991,13 +7991,13 @@ if(typeof renderAccounts==="function"){var o=renderAccounts;window.renderAccount
 })();
 </script><script id="tkedit">
 (function(){
-var DOCS=[{k:"BAP_PO",l:"BAP PO",u:function(b){try{return docUrl(b,"BAP_PO")}catch(e){return""}}},{k:"BASTM",l:"BASTM",u:function(b){try{return docUrl(b,"BASTM")}catch(e){return""}}},{k:"BASTM2",l:"BASTM ke-2",u:function(b){return b.links&&b.links[32]||""}}];
+var DOCS=[{k:"BAP_PO",l:"BAP PO",h:function(b){return b.att_bap},u:function(b){try{return docUrl(b,"BAP_PO")}catch(e){return""}}},{k:"BASTM",l:"BASTM",h:function(b){return b.att_bastm},u:function(b){try{return docUrl(b,"BASTM")}catch(e){return""}}},{k:"BASTM2",l:"BASTM ke-2",h:function(b){return b.att_bastm2},u:function(b){return b.links&&b.links[32]||""}}];
 function isH(){try{return!!currentUser&&"owner"===currentUser.role&&/^hasanudin$/i.test(String(currentUser.username||""))}catch(e){return false}}
 function byId(id){return(STATE.takeover||[]).find(function(x){return x.id===id})}
 window.tkEditPdf=async function(id,kind){
  if(!isH())return showToast("Edit PDF lampiran hanya untuk akun Hasanudin","error");
  var b=byId(id),d=DOCS.filter(function(x){return x.k===kind})[0];if(!b||!d)return;
- var url=d.u(b);if(!url)return showToast("Lampiran "+d.l+" belum ada","error");
+ var url=d.u(b);if(!url)return showToast("Link lampiran "+d.l+" belum termuat — tunggu sebentar lalu klik lagi (atau Muat ulang data)","error",6e3);
  if(typeof peOpen==="undefined"&&typeof window.__peOpenOpt!=="function")return showToast("Editor PDF belum siap","error");
  showToast("Mengambil "+d.l+" dari Drive…","info",3e3);
  try{
@@ -8024,7 +8024,7 @@ window.__tkSave=async function(file,idk){
 if(typeof renderTakeoverDetail==="function"){var W=renderTakeoverDetail;window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,arguments);try{
  var T=document.getElementById("detail-modal-body");
  if(isH()&&b&&b.id&&T&&!T.querySelector(".tke-box")){
-  var bt=DOCS.filter(function(d){return d.u(b)}).map(function(d){return'<button type="button" class="tk2-a" onclick="tkEditPdf('+jsArg(b.id)+","+jsArg(d.k)+')"><i class="fa-solid fa-file-pen"></i>Edit '+esc(d.l)+"</button>"}).join("");
+  var bt=DOCS.filter(function(d){var v=d.h(b);return d.u(b)||(v&&String(v).trim()&&!/^(-|—|n\/a)$/i.test(String(v).trim()))}).map(function(d){return'<button type="button" class="tk2-a" onclick="tkEditPdf('+jsArg(b.id)+","+jsArg(d.k)+')"><i class="fa-solid fa-file-pen"></i>Edit '+esc(d.l)+"</button>"}).join("");
   if(bt)T.insertAdjacentHTML("afterbegin",'<div class="tke-box mb-3 px-3 py-2 rounded-xl flex items-center gap-2 flex-wrap text-[11px] bg-violet-500/10 text-violet-700 dark:text-violet-300"><span><i class="fa-solid fa-file-pen mr-1"></i><b>Edit PDF lampiran</b></span>'+bt+"</div>")}
  }catch(e){}return r}}
 })();
