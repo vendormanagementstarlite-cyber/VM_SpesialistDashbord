@@ -7992,7 +7992,7 @@ if(typeof renderAccounts==="function"){var o=renderAccounts;window.renderAccount
 </script><script id="tkedit">
 (function(){
 var DOCS=[{k:"BAP_PO",l:"BAP PO",h:function(b){return b.att_bap},u:function(b){try{return docUrl(b,"BAP_PO")}catch(e){return""}}},{k:"BASTM",l:"BASTM",h:function(b){return b.att_bastm},u:function(b){try{return docUrl(b,"BASTM")}catch(e){return""}}},{k:"BASTM2",l:"BASTM ke-2",h:function(b){return b.att_bastm2},u:function(b){return b.links&&b.links[32]||""}}];
-function isH(){try{return!!currentUser&&"owner"===currentUser.role&&/^hasanudin$/i.test(String(currentUser.username||""))}catch(e){return false}}
+function isH(){try{return!!currentUser&&"owner"===currentUser.role&&/hasanudin/i.test(String(currentUser.username||"")+" "+String(currentUser.name||""))}catch(e){return false}}
 function byId(id){return(STATE.takeover||[]).find(function(x){return x.id===id})}
 window.tkEditPdf=async function(id,kind){
  if(!isH())return showToast("Edit PDF lampiran hanya untuk akun Hasanudin","error");
@@ -8030,7 +8030,7 @@ if(typeof renderTakeoverDetail==="function"){var W=renderTakeoverDetail;window.r
 })();
 </script><script id="tkview">
 (function(){
-function isH(){try{return!!currentUser&&"owner"===currentUser.role&&/^hasanudin$/i.test(String(currentUser.username||""))}catch(e){return false}}
+function isH(){try{return!!currentUser&&"owner"===currentUser.role&&/hasanudin/i.test(String(currentUser.username||"")+" "+String(currentUser.name||""))}catch(e){return false}}
 function u(b,k){try{if(k==="BASTM2")return b.links&&b.links[32]||"";return docUrl(b,k)}catch(e){return""}}
 function find(url){var id;try{id=driveId(url)}catch(e){}if(!id)return null;var L=[["BAP_PO","BAP PO"],["BASTM","BASTM"],["BASTM2","BASTM ke-2"]],R=STATE.takeover||[];
  for(var i=0;i<R.length;i++)for(var j=0;j<L.length;j++){var x=u(R[i],L[j][0]);if(x){var d;try{d=driveId(x)}catch(e){}if(d&&d===id)return{id:R[i].id,k:L[j][0],l:L[j][1]}}}return null}
