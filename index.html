@@ -8023,10 +8023,23 @@ window.__tkSave=async function(file,idk){
 };
 if(typeof renderTakeoverDetail==="function"){var W=renderTakeoverDetail;window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,arguments);try{
  var T=document.getElementById("detail-modal-body");
- if(isH()&&b&&b.id&&T&&!T.querySelector(".tke-box")){
+ if(false&&isH()&&b&&b.id&&T&&!T.querySelector(".tke-box")){
   var bt=DOCS.filter(function(d){var v=d.h(b);return d.u(b)||(v&&String(v).trim()&&!/^(-|—|n\/a)$/i.test(String(v).trim()))}).map(function(d){return'<button type="button" class="tk2-a" onclick="tkEditPdf('+jsArg(b.id)+","+jsArg(d.k)+')"><i class="fa-solid fa-file-pen"></i>Edit '+esc(d.l)+"</button>"}).join("");
   if(bt)T.insertAdjacentHTML("afterbegin",'<div class="tke-box mb-3 px-3 py-2 rounded-xl flex items-center gap-2 flex-wrap text-[11px] bg-violet-500/10 text-violet-700 dark:text-violet-300"><span><i class="fa-solid fa-file-pen mr-1"></i><b>Edit PDF lampiran</b></span>'+bt+"</div>")}
  }catch(e){}return r}}
 })();
-</script></body>
+</script><script id="tkview">
+(function(){
+function isH(){try{return!!currentUser&&"owner"===currentUser.role&&/^hasanudin$/i.test(String(currentUser.username||""))}catch(e){return false}}
+function u(b,k){try{if(k==="BASTM2")return b.links&&b.links[32]||"";return docUrl(b,k)}catch(e){return""}}
+function find(url){var id;try{id=driveId(url)}catch(e){}if(!id)return null;var L=[["BAP_PO","BAP PO"],["BASTM","BASTM"],["BASTM2","BASTM ke-2"]],R=STATE.takeover||[];
+ for(var i=0;i<R.length;i++)for(var j=0;j<L.length;j++){var x=u(R[i],L[j][0]);if(x){var d;try{d=driveId(x)}catch(e){}if(d&&d===id)return{id:R[i].id,k:L[j][0],l:L[j][1]}}}return null}
+if(typeof sdShow==="function"){var W=sdShow;window.sdShow=sdShow=function(b){var r=W.apply(this,arguments);try{
+ if(!isH()||!b||!b.url)return r;var m=find(b.url);if(!m)return r;var P=document.getElementById("sd-preview");if(!P||P.querySelector(".tkv-edit"))return r;
+ var a=P.querySelector("a.btn-primary");if(!a)return r;
+ a.insertAdjacentHTML("beforebegin",'<button type="button" class="btn tkv-edit !py-2" style="background:#6d28d9;color:#fff" title="Edit teks PDF '+m.l+'" onclick="sdClosePreview();tkEditPdf(\''+m.id+"','"+m.k+'\')"><i class="fa-solid fa-file-pen"></i><span class="hidden md:inline">Edit PDF</span></button>');
+ }catch(e){}return r}}
+})();
+</script>
+</body>
 </html>
