@@ -8527,7 +8527,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   "use strict";
   var PUSH = "https://psbgyndvyypllpyesqfi.supabase.co/functions/v1/sg-push";
   var st = document.createElement("style");
-  st.textContent = ".sgq-chip{display:inline-flex;gap:4px;align-items:center;padding:2px 8px;border-radius:6px;font-size:10px;font-weight:800;background:rgba(53,88,200,.14);color:#3558c8}.dark .sgq-chip{color:#9db4ff}"
+  st.textContent = ".sgq-chip{display:inline-flex!important;gap:4px;align-items:center;height:16px;line-height:16px;padding:0 6px!important;margin:0 0 0 6px!important;border:0!important;box-shadow:none!important;border-radius:5px;font-size:10px;font-weight:800;vertical-align:middle;position:relative;top:-1px;background:rgba(53,88,200,.14);color:#3558c8}.sgq-chip i{font-size:9px}.dark .sgq-chip{color:#9db4ff}"
     + ".sgq-n{width:20px;height:20px;border-radius:6px;background:#3558c8;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-right:4px}"
     + ".sgm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}@media(max-width:560px){.sgm{grid-template-columns:1fr}}"
     + ".sgm button{text-align:left;border:1.5px solid rgba(100,116,139,.35);border-radius:12px;padding:10px 12px;background:transparent;color:inherit;cursor:pointer;display:grid;gap:2px}"
@@ -8568,7 +8568,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   function post() {
     document.querySelectorAll("#sg-list .sgr").forEach(function (r) {
       var d = findDoc(r.getAttribute("data-id")); if (!d || d.mode !== "seq" || r.dataset.q) return; r.dataset.q = 1;
-      var sm = r.querySelector(".sgr-t small"); if (sm) { var ch = document.createElement("span"); ch.className = "sgq-chip"; ch.style.marginLeft = "6px"; ch.innerHTML = '<i class="fa-solid fa-list-ol"></i>Sequential'; sm.appendChild(ch); }
+      var sm = r.querySelector(".sgr-t small"); if (sm) { var ch = document.createElement("span"); ch.className = "sgq-chip"; ch.innerHTML = '<i class="fa-solid fa-list-ol"></i>Sequential'; sm.appendChild(ch); }
       var turn = d.signers.findIndex(function (s) { return s.status !== "selesai"; });
       r.querySelectorAll(".sgr-s").forEach(function (e, i) {
         var s = d.signers[i]; if (!s) return;
@@ -8621,7 +8621,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     var o = document.createElement("div"); o.id = "sgseq-ov";
     o.className = "fixed inset-0 z-[95] flex items-center justify-center p-4 bg-cyberDark/60 backdrop-blur-sm"; o.style.zIndex = "2147483000";
     o.innerHTML = '<div class="proc-card" style="max-width:420px"><h3 class="text-base font-extrabold text-slate-900 dark:text-white"><i class="fa-solid fa-list-ol text-amber-500 mr-1.5"></i>' + esc2(q.by) + " belum menandatangani</h3>"
-      + '<p class="mt-2 text-[12.5px] text-slate-600 dark:text-slate-300">Dokumen ini ditandatangani berurutan dan giliran Anda setelah <b>' + esc2(q.by) + "</b>. Jika dilanjutkan, Anda tetap bisa menandatangani dan dicatat sebagai mendahului urutan.</p>"
+      + '<p class="mt-2 text-[12.5px] text-slate-600 dark:text-slate-300">Dokumen ini ditandatangani berurutan dan giliran Anda setelah <b>' + esc2(q.by) + "</b>.</p>"
       + '<div class="flex gap-2 mt-4"><button class="btn btn-ghost flex-1" data-n="1">Tidak, tunggu dulu</button><button class="btn btn-primary flex-1" data-g="1">Lanjutkan</button></div></div>';
     o.onclick = function (e) {
       var t = e.target.closest ? e.target.closest("button") : e.target;
@@ -8636,7 +8636,6 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       var q = seqInfo();
       if (q && !SEQ.ok[q.key]) { waitCard(q); ask(q); return; }
       var r = _pr.apply(this, arguments);
-      if (q) { var c = document.querySelector(".sg-main .sg-card") || document.querySelector(".sg-card"); if (c && !document.querySelector(".sgseq-ban")) { var d = document.createElement("div"); d.className = "sgseq-ban"; d.textContent = q.by + " belum TTD. Jika Anda menandatangani sekarang, dicatat sebagai mendahului urutan."; c.parentNode.insertBefore(d, c); } }
       return r;
     };
   }
