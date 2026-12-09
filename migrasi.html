@@ -146,6 +146,19 @@ header .logo{filter:drop-shadow(0 6px 10px color-mix(in srgb,var(--g2) 35%,trans
 .grid>*{min-width:0}@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){button.send{transition:none}}
 .him{margin:6px 0 0;padding-left:18px}.him li{margin:3px 0}#grp .po{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0}#grp .po i{font-style:normal;opacity:.7;font-size:12px}.pantau{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);font-size:13px;line-height:1.5;text-align:left}.pantau b{font-weight:700}.pantau svg{flex:none;width:18px;height:18px;margin-top:1px}
+/* Alur status pengajuan (3 tahap) */
+.flow{list-style:none;display:flex;margin:12px 0 4px;padding:0}
+.flow li{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0;padding:0 4px}
+.flow li:not(:first-child)::before{content:"";position:absolute;top:13px;right:calc(50% + 17px);width:calc(100% - 34px);height:3px;border-radius:3px;background:var(--line)}
+.flow li.pd::before{background:#16a34a}
+.flow .n{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:var(--soft);color:var(--mute);border:2px solid var(--line);position:relative;z-index:1}
+.flow b{font-size:12.5px;color:var(--ink);font-weight:800;line-height:1.25}
+.flow small{font-size:11.5px;color:var(--mute);font-weight:600}
+.flow li.done .n{background:#16a34a;border-color:#16a34a;color:#fff}.flow li.done small{color:#15803d}
+.flow li.proses .n{background:#f59e0b;border-color:#f59e0b;color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,#f59e0b 25%,transparent)}.flow li.proses small{color:#b45309}
+.flow li.revisi .n{background:#dc2626;border-color:#dc2626;color:#fff}.flow li.revisi small{color:#b91c1c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .flow li.done small{color:#4ade80}:root:not([data-theme="light"]) .flow li.proses small{color:#fbbf24}:root:not([data-theme="light"]) .flow li.revisi small{color:#f87171}}
+:root[data-theme="dark"] .flow li.done small{color:#4ade80}:root[data-theme="dark"] .flow li.proses small{color:#fbbf24}:root[data-theme="dark"] .flow li.revisi small{color:#f87171}
 </style>
 </head>
 <body>
@@ -278,7 +291,14 @@ header .logo{filter:drop-shadow(0 6px 10px color-mix(in srgb,var(--g2) 35%,trans
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var spkOk = function (v) { return /^\s*\d{1,5}\s*\/\s*PRJ\s*\/\s*STARLITE\s*\/\s*[IVX]{1,4}\s*\/\s*20\d\d\s*$/i.test(v); };
   function boxSet(cls, html) { box.className = "full spk on " + cls; box.innerHTML = html; }
-  function stg(s) { var L = [["Mengajukan", s.ajukan], ["Verifikasi", s.verif], ["Status Migrasi", s.it]]; return '<ol class="stg">' + L.map(function (x) { return '<li class="' + x[1] + '"><i></i>' + x[0] + "</li>"; }).join("") + "</ol>"; }
+  function stg(s) {
+    // Alur 3 tahap: hijau = selesai, oranye = sedang diproses, merah = perlu revisi, abu-abu = belum
+    var L = [["Pengajuan", s.ajukan], ["Verifikasi", s.verif], ["Status Migrasi", s.it]], T = { done: "Selesai", proses: "Sedang diproses", revisi: "Perlu revisi", todo: "Belum" }, prev = "";
+    return '<ol class="flow">' + L.map(function (x, i) {
+      var c = T[x[1]] ? x[1] : "todo", li = '<li class="' + c + (prev === "done" ? " pd" : "") + '"><span class="n">' + (c === "done" ? "&#10003;" : (i + 1)) + '</span><b>' + x[0] + '</b><small>' + T[c] + '</small></li>';
+      prev = c; return li;
+    }).join("") + "</ol>";
+  }
   function info(x) {
     var m1 = x.mitra1 || (x.mitra2 ? "" : x.baru);
     return "<div class='chain'><div><b>" + esc(x.stasiun) + "</b> · " + esc(x.po) + "</div><div><span>Mitra lama (D):</span> " + esc(x.lama || "-") + "</div><div><span>Mitra pengganti (E):</span> " + esc(m1 || "-") + "</div>"
@@ -316,7 +336,7 @@ header .logo{filter:drop-shadow(0 6px 10px color-mix(in srgb,var(--g2) 35%,trans
   function applyRow(x) {
     SEL = x; setOpen(false); need.hidden = true; grp.hidden = true; sib.hidden = true; sibL.innerHTML = ""; spkQ.hidden = true; spkQ.querySelectorAll("input").forEach(function (i) { i.checked = false; });
     var pl = x.pengajuan && x.pengajuan.length > 1 ? "<p style='margin:6px 0 0;font-size:13px'><b>PO dalam pengajuan ini (" + x.pengajuan.length + "):</b> " + x.pengajuan.map(esc).join(", ") + "</p>" : "";
-    var sub = pl + "<p style='margin:6px 0 0;font-size:12px;opacity:.8'>" + (x.ts ? "Cap waktu " + esc(x.ts) : "") + (x.it ? (x.ts ? " · " : "") + "Status Migrasi: <b>" + esc(x.it) + "</b>" : "") + (x.spkPend ? "<br>SPK pengganti diajukan: <b>" + esc(x.spkPend) + "</b> (menunggu verifikasi Tim VM)" : "") + "</p>";
+    var sub = pl + "<p style='margin:6px 0 0;font-size:12px;opacity:.8'>" + (x.ts ? "Cap waktu " + esc(x.ts) : "") + "" + (x.spkPend ? "<br>SPK pengganti diajukan: <b>" + esc(x.spkPend) + "</b> (menunggu verifikasi Tim VM)" : "") + "</p>";
     if (x.blocked) return boxSet("no", "<b class='t'>" + esc(x.blocked) + "</b>" + info(x));
     if (x.done) return boxSet("ok", "<b class='t'>✓ Selesai · " + esc(x.status) + "</b>" + info(x) + stg(x.stage) + sub);
     if (x.locked) return boxSet("ok", "<b class='t'>Pengajuan diterima · menunggu verifikasi</b>" + info(x) + stg(x.stage) + sub + "<p style='margin:6px 0 0;font-size:12px;opacity:.8'>Data tidak dapat diubah oleh pengaju. Bila perlu diperbaiki, permintaan revisi dikirim ke email pengaju.</p>");
