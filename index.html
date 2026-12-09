@@ -8596,6 +8596,29 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     };
   }
 
+  // Tombol "Salin" di daftar dokumen: tanpa notifikasi di pojok, cukup animasi pada tombolnya
+  var cst = document.createElement("style");
+  cst.textContent = "@keyframes sgcp{0%{transform:scale(1)}35%{transform:scale(1.1)}100%{transform:scale(1)}}.sg-cp-ok{background:#059669!important;border-color:#059669!important;color:#fff!important;animation:sgcp .35s ease}.sg-cp-ok i{color:#fff!important}";
+  document.head.appendChild(cst);
+  function cpAnim(btn) {
+    if (btn.dataset.cpo) return; btn.dataset.cpo = 1;
+    var h = btn.innerHTML, w = btn.offsetWidth, sp = btn.querySelector("span"), ic = btn.querySelector("i");
+    btn.style.minWidth = w + "px";
+    if (ic) ic.className = "fa-solid fa-check"; if (sp) sp.textContent = "Disalin";
+    btn.classList.add("sg-cp-ok");
+    setTimeout(function () { btn.innerHTML = h; btn.classList.remove("sg-cp-ok"); btn.style.minWidth = ""; delete btn.dataset.cpo; }, 1500);
+  }
+  if (typeof window.sgCopy === "function") {
+    var oCp = window.sgCopy;
+    window.sgCopy = sgCopy = function (id) {
+      var ev = window.event, btn = ev && ev.target && ev.target.closest ? ev.target.closest("button") : null, d = null;
+      try { d = sgDoc(id) || (SGW.created && SGW.created.id === id ? SGW.created : null); } catch (e) { }
+      if (!btn || !d) return oCp.apply(this, arguments);
+      var t = sgCopyText(d), ok = function () { cpAnim(btn); };
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok).catch(function () { fallbackCopy(t, ok); }); else fallbackCopy(t, ok); } catch (e) { fallbackCopy(t, ok); }
+    };
+  }
+
   /* ================= Aplikasi penanda tangan ================= */
   var SEQ = { ok: {}, early: {} };
   function seqInfo() {
