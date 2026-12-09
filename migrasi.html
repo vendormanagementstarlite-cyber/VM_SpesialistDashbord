@@ -278,7 +278,7 @@ header .logo{filter:drop-shadow(0 6px 10px color-mix(in srgb,var(--g2) 35%,trans
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var spkOk = function (v) { return /^\s*\d{1,5}\s*\/\s*PRJ\s*\/\s*STARLITE\s*\/\s*[IVX]{1,4}\s*\/\s*20\d\d\s*$/i.test(v); };
   function boxSet(cls, html) { box.className = "full spk on " + cls; box.innerHTML = html; }
-  function stg(s) { var L = [["Mengajukan", s.ajukan], ["Verifikasi", s.verif], ["Status IT", s.it]]; return '<ol class="stg">' + L.map(function (x) { return '<li class="' + x[1] + '"><i></i>' + x[0] + "</li>"; }).join("") + "</ol>"; }
+  function stg(s) { var L = [["Mengajukan", s.ajukan], ["Verifikasi", s.verif], ["Status Migrasi", s.it]]; return '<ol class="stg">' + L.map(function (x) { return '<li class="' + x[1] + '"><i></i>' + x[0] + "</li>"; }).join("") + "</ol>"; }
   function info(x) {
     var m1 = x.mitra1 || (x.mitra2 ? "" : x.baru);
     return "<div class='chain'><div><b>" + esc(x.stasiun) + "</b> · " + esc(x.po) + "</div><div><span>Mitra lama (D):</span> " + esc(x.lama || "-") + "</div><div><span>Mitra pengganti (E):</span> " + esc(m1 || "-") + "</div>"
@@ -316,7 +316,7 @@ header .logo{filter:drop-shadow(0 6px 10px color-mix(in srgb,var(--g2) 35%,trans
   function applyRow(x) {
     SEL = x; setOpen(false); need.hidden = true; grp.hidden = true; sib.hidden = true; sibL.innerHTML = ""; spkQ.hidden = true; spkQ.querySelectorAll("input").forEach(function (i) { i.checked = false; });
     var pl = x.pengajuan && x.pengajuan.length > 1 ? "<p style='margin:6px 0 0;font-size:13px'><b>PO dalam pengajuan ini (" + x.pengajuan.length + "):</b> " + x.pengajuan.map(esc).join(", ") + "</p>" : "";
-    var sub = pl + "<p style='margin:6px 0 0;font-size:12px;opacity:.8'>" + (x.ts ? "Cap waktu " + esc(x.ts) : "") + (x.it ? (x.ts ? " · " : "") + "Status IT: <b>" + esc(x.it) + "</b>" : "") + (x.spkPend ? "<br>SPK pengganti diajukan: <b>" + esc(x.spkPend) + "</b> (menunggu verifikasi Tim VM)" : "") + "</p>";
+    var sub = pl + "<p style='margin:6px 0 0;font-size:12px;opacity:.8'>" + (x.ts ? "Cap waktu " + esc(x.ts) : "") + (x.it ? (x.ts ? " · " : "") + "Status Migrasi: <b>" + esc(x.it) + "</b>" : "") + (x.spkPend ? "<br>SPK pengganti diajukan: <b>" + esc(x.spkPend) + "</b> (menunggu verifikasi Tim VM)" : "") + "</p>";
     if (x.blocked) return boxSet("no", "<b class='t'>" + esc(x.blocked) + "</b>" + info(x));
     if (x.done) return boxSet("ok", "<b class='t'>✓ Selesai · " + esc(x.status) + "</b>" + info(x) + stg(x.stage) + sub);
     if (x.locked) return boxSet("ok", "<b class='t'>Pengajuan diterima · menunggu verifikasi</b>" + info(x) + stg(x.stage) + sub + "<p style='margin:6px 0 0;font-size:12px;opacity:.8'>Data tidak dapat diubah oleh pengaju. Bila perlu diperbaiki, permintaan revisi dikirim ke email pengaju.</p>");
