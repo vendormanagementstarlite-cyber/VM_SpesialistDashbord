@@ -338,15 +338,14 @@ header .logo{filter:drop-shadow(0 6px 10px color-mix(in srgb,var(--g2) 35%,trans
     var pl = x.pengajuan && x.pengajuan.length > 1 ? "<p style='margin:6px 0 0;font-size:13px'><b>PO dalam pengajuan ini (" + x.pengajuan.length + "):</b> " + x.pengajuan.map(esc).join(", ") + "</p>" : "";
     var sub = pl + "<p style='margin:6px 0 0;font-size:12px;opacity:.8'>" + (x.ts ? "Cap waktu " + esc(x.ts) : "") + "" + (x.spkPend ? "<br>SPK pengganti diajukan: <b>" + esc(x.spkPend) + "</b> (menunggu verifikasi Tim VM)" : "") + "</p>";
     if (x.blocked) return boxSet("no", "<b class='t'>" + esc(x.blocked) + "</b>" + info(x));
-    if (x.done) return boxSet("ok", "<b class='t'>✓ Selesai · " + esc(x.status) + "</b>" + info(x) + stg(x.stage) + sub);
-    if (x.locked) return boxSet("ok", "<b class='t'>Pengajuan diterima · menunggu verifikasi</b>" + info(x) + stg(x.stage) + sub + "<p style='margin:6px 0 0;font-size:12px;opacity:.8'>Data tidak dapat diubah oleh pengaju. Bila perlu diperbaiki, permintaan revisi dikirim ke email pengaju.</p>");
+    if (x.done || x.locked) return boxSet("ok", "<b class='t'>✓ Terima kasih, Anda sudah mengajukan</b>" + info(x));
     if (x.needSpk) {
       boxSet("no", "<b class='t'>No SPK " + esc(x.needSpk) + " mencakup " + (x.spkGroup ? x.spkGroup.n : "beberapa") + " PO</b>" + info(x) + "<p style='margin:8px 0 0'>Pengajuan dilakukan lewat No SPK agar seluruh PO ikut terdaftar.</p><button type='button' class='btn' id='useSpk' style='margin-top:8px'>Gunakan No SPK ini</button>");
       drawGrp(x); $("useSpk").onclick = function () { fld("po").value = x.needSpk; lastQ = ""; lookup(); };
       return;
     }
     var rv = x.status === "Revisi";
-    boxSet(rv ? "no" : "ok", "<b class='t'>" + (rv ? "Pengajuan perlu direvisi" : "✓ Data ditemukan · " + esc(x.jenis || "Migrasi Akun IKR")) + "</b>" + info(x) + (x.submitted ? stg(x.stage) : "") + (rv ? "<p style='margin:8px 0 0'><b>Catatan VM:</b> " + esc(x.revisi || "-") + "</p>" : ""));
+    boxSet(rv ? "no" : "ok", "<b class='t'>" + (rv ? "Pengajuan perlu direvisi" : "✓ Data ditemukan · " + esc(x.jenis || "Migrasi Akun IKR")) + "</b>" + info(x) + (rv ? "<p style='margin:8px 0 0'><b>Catatan VM:</b> " + esc(x.revisi || "-") + "</p>" : ""));
     setVal("noSpk", x.noSpkN || ""); drawGrp(x); drawSib(x); updNeed();
     if (rv && x.prefill) { var p = x.prefill; setVal("email", p.email); setVal("sales", p.sales); setVal("ikrBaru", p.ikrBaru); }
     setOpen(true);
