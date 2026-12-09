@@ -87,7 +87,8 @@
         window.__starliteErrors = [];
         window.addEventListener('error', function (ev) {
             if (!ev.message) return; // abaikan gagal muat gambar/font
-            var msg = ev.message + (ev.lineno ? ' (baris ' + ev.lineno + ')' : '');
+            var msg = ev.message + (ev.lineno ? ' (baris ' + ev.lineno + ', kolom ' + (ev.colno || 0) + ')' : '');
+            try { var st = ev.error && ev.error.stack ? String(ev.error.stack).split('\n').slice(1, 5).map(function (x) { return x.replace(/https?:\/\/[^\s)]+\//, '').trim(); }).join(' < ') : ''; if (st) msg += ' [' + st + ']'; } catch (e) { }
             window.__starliteErrors.push(msg);
             var show = function () {
                 var bar = document.getElementById('js-error-bar');
