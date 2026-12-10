@@ -8734,15 +8734,14 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
 })();
 </script>
 <script id="trk-js">
-/* v115 (10 Des 2026): Status Aktif/Tidak Aktif Info Perseroan otomatis dari kolom B Tracker New / BB / Inner City / Hybrid.
-   Ikon sync (khusus Akun Utama): pratinjau dulu, lalu "Terapkan". Server juga sinkron sendiri tiap 00:00. */
+/* v117 (10 Des 2026): Ikon sync Info Perseroan. Akun Utama: langsung sinkron status Aktif/Tidak Aktif dari kolom B Tracker New / BB / Inner City / Hybrid
+   (tanpa tombol terapkan). Penurunan drastis jumlah Aktif tetap ditahan dan perlu "Tetap terapkan". Server juga sinkron sendiri tiap 00:00. */
 (function(){
   "use strict";
-  var M={open:false,busy:false,last:null,pv:null,err:""};
+  var M={open:false,busy:false,last:null,r:null,err:""};
   function E(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function tg(v){var d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}
   function toast(m,t){try{showToast(m,t||"info")}catch(e){}}
-  function can(){try{return !!(typeof currentUser!=="undefined"&&currentUser&&currentUser.token)}catch(e){return false}}
   function nv(e){return /Aksi tidak dikenal/i.test(e&&e.message||"")}
   function box(){var k=document.getElementById("trk-m");if(k)return k;k=document.createElement("div");k.id="trk-m";k.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:14px";
     k.innerHTML='<div style="background:#fff;color:#0f172a;border-radius:18px;max-width:760px;width:100%;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)"><div style="display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #e2e8f0"><i class="fa-solid fa-rotate" style="color:#0284c7"></i><b style="flex:1;font-size:15px">Sinkron status mitra dari Tracker</b><button type="button" id="trk-x" class="btn btn-ghost" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button></div><div id="trk-b" style="padding:14px 18px;overflow:auto;font-size:13px"></div><div id="trk-f" style="padding:12px 18px;border-top:1px solid #e2e8f0;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"></div></div>';
@@ -8752,35 +8751,34 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   function foot(h){var f=document.getElementById("trk-f");if(f)f.innerHTML=h}
   function st(s){return '<span style="font-weight:700;color:'+(s==="Aktif"?"#166534":"#9f1239")+'">'+E(s||"(kosong)")+"</span>"}
   function paint(){
-    var h='<p style="color:#475569;margin:0 0 10px;line-height:1.5">Mitra yang namanya ada di <b>kolom B</b> tab <i>Tracker New, Tracker BB, Tracker Inner City</i> atau <i>Tracker Hybrid</i> berstatus <b style="color:#166534">Aktif</b>; yang tidak ada berstatus <b style="color:#9f1239">Tidak Aktif</b>. Status diperbarui otomatis tiap pukul 00:00.</p>';
+    var h='<p style="color:#475569;margin:0 0 10px;line-height:1.5">Nama mitra yang ada di <b>kolom B</b> tab <i>Tracker New, Tracker BB, Tracker Inner City</i> atau <i>Tracker Hybrid</i> berstatus <b style="color:#166534">Aktif</b>; yang tidak ada berstatus <b style="color:#9f1239">Tidak Aktif</b>. Sinkron otomatis juga berjalan tiap pukul 00:00.</p>';
     var l=M.last;
-    h+='<div style="background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-bottom:12px;color:#334155">'+(l&&l.at?(l.error?'Sinkron terakhir <b style="color:#be123c">gagal</b> · '+E(tg(l.at))+" · "+E(l.error):'Sinkron terakhir: <b>'+E(tg(l.at))+"</b>"+(l.by?" · "+E(l.by):"")+" · "+(l.aktif|0)+" Aktif / "+(l.non|0)+" Tidak Aktif · "+(l.changed|0)+" diubah"+(l.failed?' · <b style="color:#be123c">'+l.failed+" gagal</b>":"")):"Belum pernah sinkron.")+"</div>";
+    if(!M.r)h+='<div style="background:#f1f5f9;border-radius:10px;padding:8px 12px;margin-bottom:12px;color:#334155">'+(l&&l.at?(l.error?'Sinkron terakhir <b style="color:#be123c">gagal</b> · '+E(tg(l.at))+" · "+E(l.error):'Sinkron terakhir: <b>'+E(tg(l.at))+"</b>"+(l.by?" · "+E(l.by):"")+" · "+(l.aktif|0)+" Aktif / "+(l.non|0)+" Tidak Aktif · "+(l.changed|0)+" diubah"):"Belum pernah sinkron.")+"</div>";
     if(M.err)h+='<div style="color:#be123c;padding:6px 0">'+E(M.err)+"</div>";
-    var p=M.pv;
+    var p=M.r;
     if(p){
-      h+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div style="flex:1;min-width:130px;background:#dcfce7;border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800;color:#166534">'+p.aktif+'</div>akan Aktif</div><div style="flex:1;min-width:130px;background:#ffe4e6;border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800;color:#9f1239">'+p.non+'</div>akan Tidak Aktif</div><div style="flex:1;min-width:130px;background:#e0f2fe;border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800;color:#075985">'+p.nChange+'</div>status berubah</div></div>';
+      var done=!p.blocked;
+      h+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div style="flex:1;min-width:130px;background:#dcfce7;border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800;color:#166534">'+p.aktif+'</div>Aktif</div><div style="flex:1;min-width:130px;background:#ffe4e6;border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800;color:#9f1239">'+p.non+'</div>Tidak Aktif</div><div style="flex:1;min-width:130px;background:#e0f2fe;border-radius:10px;padding:8px 12px"><div style="font-size:22px;font-weight:800;color:#075985">'+(done?(p.applied|0):p.nChange)+'</div>'+(done?"status diubah":"akan berubah")+'</div></div>';
+      if(done)h+='<div style="color:#166534;margin-bottom:8px"><i class="fa-solid fa-circle-check"></i> Sinkron selesai '+E(tg(new Date()))+(p.partial?' — <b style="color:#92400e">sebagian saja, klik Sinkron ulang</b>':"")+".</div>";
       var pt=p.perTab||{};h+='<div style="color:#475569;margin-bottom:8px">Nama di Tracker: '+Object.keys(pt).map(function(k){return E(k)+" <b>"+pt[k]+"</b>"}).join(" · ")+"</div>";
-      if(p.drop)h+='<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:8px 12px;margin-bottom:10px;color:#92400e"><b>Perhatian:</b> mitra Aktif turun drastis ('+((p.before||{}).aktif|0)+" → "+p.aktif+"). Periksa daftar “tidak cocok” di bawah sebelum menerapkan.</div>";
+      if(p.blocked)h+='<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:8px 12px;margin-bottom:10px;color:#92400e"><b>Ditahan, belum ada yang diubah:</b> mitra Aktif akan turun drastis ('+((p.before||{}).aktif|0)+" → "+p.aktif+"). Periksa daftar “tidak cocok” di bawah. Kalau memang benar, klik “Tetap terapkan”.</div>";
+      if(p.failed&&p.failed.length)h+='<div style="background:#ffe4e6;border-radius:10px;padding:8px 12px;margin-bottom:10px;color:#9f1239"><b>'+p.failed.length+' baris gagal diubah:</b> '+p.failed.slice(0,8).map(function(f){return E(f.nama)+" ("+E(f.error)+")"}).join("; ")+"</div>";
       if(p.nChange){h+='<details open style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:700">Perubahan status ('+p.nChange+(p.nChange>p.changes.length?", tampil "+p.changes.length:"")+")</summary><div style=\"max-height:200px;overflow:auto;margin-top:6px\">"+p.changes.map(function(c){return '<div style="padding:3px 0;border-bottom:1px solid #f1f5f9">'+E(c.nama)+" · "+st(c.dari)+" → "+st(c.ke)+"</div>"}).join("")+"</div></details>"}
       else h+='<div style="color:#166534;margin-bottom:8px">Semua status sudah sesuai Tracker.</div>';
-      if(p.nUnmatched){h+='<details style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:700;color:#92400e">Nama di Tracker yang tidak cocok dengan mitra mana pun ('+p.nUnmatched+")</summary><div style=\"color:#64748b;margin:4px 0\">Bisa karena penulisan nama berbeda dengan Info Perseroan (nama lengkap atau nama singkat harus sama persis, selain PT/CV dan tanda baca).</div><div style=\"max-height:180px;overflow:auto\">"+p.unmatched.map(function(u){return '<div style="padding:3px 0;border-bottom:1px solid #f1f5f9">'+E(u.nama)+' <span style="color:#94a3b8">· '+E(u.tab)+"</span></div>"}).join("")+"</div></details>"}
+      if(p.nUnmatched){h+='<details style="margin-bottom:8px"><summary style="cursor:pointer;font-weight:700;color:#92400e">Nama di Tracker yang tidak cocok dengan mitra mana pun ('+p.nUnmatched+")</summary><div style=\"color:#64748b;margin:4px 0\">Penulisan nama di Tracker berbeda dengan Info Perseroan (nama lengkap atau nama singkat harus sama, selain PT/CV dan tanda baca). Samakan penulisannya, lalu Sinkron ulang.</div><div style=\"max-height:180px;overflow:auto\">"+p.unmatched.map(function(u){return '<div style="padding:3px 0;border-bottom:1px solid #f1f5f9">'+E(u.nama)+' <span style="color:#94a3b8">· '+E(u.tab)+"</span></div>"}).join("")+"</div></details>"}
     }
     body(h);
-    var f='<button type="button" id="trk-rl" class="btn btn-ghost" title="Muat ulang data Info Perseroan"><i class="fa-solid fa-rotate"></i> Muat ulang data</button><button type="button" id="trk-pv" class="btn btn-ghost"'+(M.busy?" disabled":"")+'><i class="fa-solid fa-magnifying-glass"></i> '+(p?"Periksa ulang":"Periksa")+"</button>";
-    if(p&&p.nChange&&!M.busy){f+=p.drop?'<button type="button" id="trk-go" data-force="1" class="btn btn-primary" style="background:#d97706"><i class="fa-solid fa-triangle-exclamation"></i> Tetap terapkan '+p.nChange+" perubahan</button>":'<button type="button" id="trk-go" class="btn btn-primary"><i class="fa-solid fa-check"></i> Terapkan '+p.nChange+" perubahan</button>"}
+    var f='<button type="button" id="trk-rl" class="btn btn-ghost" title="Muat ulang data Info Perseroan"><i class="fa-solid fa-rotate"></i> Muat ulang data</button><button type="button" id="trk-run" class="btn btn-primary"'+(M.busy?" disabled":"")+'><i class="fa-solid fa-arrows-rotate"></i> Sinkron ulang</button>';
+    if(p&&p.blocked&&!M.busy)f+='<button type="button" id="trk-go" class="btn btn-primary" style="background:#d97706"><i class="fa-solid fa-triangle-exclamation"></i> Tetap terapkan '+p.nChange+" perubahan</button>";
     foot(f);
-    var rl=document.getElementById("trk-rl");if(rl)rl.onclick=function(){try{sheetSync("perseroan")}catch(e){}toast("Data dimuat ulang","info")};var a=document.getElementById("trk-pv");if(a)a.onclick=preview;var g=document.getElementById("trk-go");if(g)g.onclick=function(){apply(g.dataset.force==="1")}}
+    var rl=document.getElementById("trk-rl");if(rl)rl.onclick=function(){try{sheetSync("perseroan")}catch(e){}toast("Data dimuat ulang","info")};
+    var a=document.getElementById("trk-run");if(a)a.onclick=function(){run(false)};var g=document.getElementById("trk-go");if(g)g.onclick=function(){run(true)}}
   function fail(e){M.busy=false;M.err=nv(e)?"Fitur ini belum aktif di server. Pasang Kode_v106.gs di Apps Script lalu deploy ulang.":(e&&e.message||"Gagal");paint()}
-  function preview(){if(M.busy)return;M.busy=true;M.err="";M.pv=null;body('<div style="color:#64748b;padding:8px 0"><i class="fa-solid fa-spinner fa-spin"></i> Membaca Tracker dan membandingkan dengan Info Perseroan…</div>');foot("");
-    callApi("trk.sync",{dry:true},120000).then(function(r){M.busy=false;M.pv=r;paint()}).catch(fail)}
-  function apply(force){if(M.busy)return;M.busy=true;M.err="";body('<div style="color:#64748b;padding:8px 0"><i class="fa-solid fa-spinner fa-spin"></i> Menerapkan status ke Info Perseroan… (bisa beberapa menit)</div>');foot("");
-    callApi("trk.sync",{dry:false,force:!!force},330000).then(function(r){M.busy=false;
-      if(r.blocked){M.err=r.error;M.pv=r;paint();return}
-      toast("Status diperbarui: "+r.applied+" mitra"+(r.failed&&r.failed.length?" · "+r.failed.length+" gagal":"")+(r.partial?" · sebagian, ulangi lagi":""),r.failed&&r.failed.length?"error":"success");
-      M.last=r.last||M.last;M.pv=null;paint();try{sheetSync("perseroan")}catch(e){}}).catch(fail)}
+  function run(force){if(M.busy)return;M.busy=true;M.err="";M.r=null;body('<div style="color:#64748b;padding:8px 0"><i class="fa-solid fa-spinner fa-spin"></i> Membaca Tracker dan memperbarui status di Info Perseroan… (bisa beberapa menit)</div>');foot("");
+    callApi("trk.sync",{dry:false,force:!!force},330000).then(function(r){M.busy=false;M.r=r;M.last=r.last||M.last;paint();
+      if(!r.blocked){toast("Status diperbarui: "+(r.applied|0)+" mitra"+(r.failed&&r.failed.length?" · "+r.failed.length+" gagal":""),r.failed&&r.failed.length?"error":"success");try{sheetSync("perseroan")}catch(e){}}}).catch(fail)}
   window.psSyncClick=function(){var o=false;try{o=currentUser&&currentUser.role==="owner"}catch(e){}if(o)return window.openTrkSync();try{sheetSync("perseroan")}catch(e){}};
-  window.openTrkSync=function(){var k=box();M.open=true;k.style.display="flex";M.err="";M.pv=null;paint();
-    callApi("trk.get",{},60000).then(function(j){M.last=j.last||null;if(M.open&&!M.busy)paint()}).catch(function(e){if(nv(e)){M.err="Fitur ini belum aktif di server. Pasang Kode_v106.gs di Apps Script lalu deploy ulang.";paint()}})};
+  window.openTrkSync=function(){var k=box();M.open=true;k.style.display="flex";if(M.busy)return;run(false)};
 })();
 </script>
 
