@@ -115,7 +115,9 @@ button.sm{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:10px}
 <section id="s-edit" class="hide">
   <div class="card"><div class="cvh" style="margin:0;justify-content:space-between"><h2 id="ttl">Struktur</h2><button class="g sm" id="gear" type="button" aria-label="Pengaturan email pemulihan" title="Pengaturan email pemulihan" style="width:40px;padding:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><div id="stt" style="margin-top:8px"></div></div>
   <div class="card hide" id="emc"><label for="em2" id="eml">Email pemulihan PIN</label><div class="acts"><input id="em2" type="email" inputmode="email" placeholder="nama@perusahaan.com" style="flex:1;min-width:200px"><button class="t" id="em2s" type="button">Simpan email</button></div><div id="m3"></div></div>
-  <details class="card hide" id="pubc"><summary>Bagan berlaku saat ini <span id="pubv"></span></summary><div class="pz" id="pz"><button type="button" data-zz="-" aria-label="Perkecil">−</button><span id="pzl">100%</span><button type="button" data-zz="+" aria-label="Perbesar">+</button><button type="button" data-zz="fit">Pas lebar</button><button type="button" data-zz="1">100%</button></div><div class="prev" id="prev" style="margin-top:12px"></div></details>
+  <div class="card" id="mlc"><div class="pvh" style="margin-bottom:4px"><h2 style="font-size:15px">Email penerima surat dari PT IJE</h2><button class="t sm" id="mlb" type="button">Ajukan perubahan</button></div><p class="s">Surat dan dokumen resmi PT IJE (SPK, BAP, BAST, SP, perjanjian) dikirim ke email berikut. Perubahan diverifikasi Vendor Management sebelum berlaku.</p><div id="mll" style="margin-top:10px;font-size:13.5px;color:var(--mut)">Memuat…</div><div id="mls"></div>
+<div id="mlf" class="hide" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:12px"><div><label for="mle">Daftar email penerima yang baru (lengkap, satu per baris)</label><textarea id="mle" rows="4" placeholder="direktur@perusahaan.co.id&#10;admin@perusahaan.co.id" spellcheck="false" autocapitalize="off"></textarea><p class="s" style="font-size:12.5px">Daftar ini menggantikan seluruh email lama. Tulis ulang email lama yang masih dipakai.</p></div><div><label for="mla">Alasan perubahan</label><input id="mla" maxlength="300" placeholder="mis. Pergantian admin, email lama tidak aktif"></div><div class="acts"><button id="mlk" type="button">Kirim ajuan</button><button class="g" id="mlx" type="button">Batal</button></div><div id="m5"></div></div></div>
+<details class="card hide" id="pubc"><summary>Bagan berlaku saat ini <span id="pubv"></span></summary><div class="pz" id="pz"><button type="button" data-zz="-" aria-label="Perkecil">−</button><span id="pzl">100%</span><button type="button" data-zz="+" aria-label="Perbesar">+</button><button type="button" data-zz="fit">Pas lebar</button><button type="button" data-zz="1">100%</button></div><div class="prev" id="prev" style="margin-top:12px"></div></details>
   <div class="card nt" id="ntc"><b>Isi struktur dengan lengkap</b><p class="s">Posisi bertanda <b>WAJIB</b> harus terisi nama, No HP, dan email sebelum bagan bisa disimpan. Posisi lain cukup nama dan No HP. Tombol <b>+</b> menambah posisi, <b>+ Tambah nama</b> menambah orang, ✕ menghapus posisi.</p></div>
   <div class="ed">
     <div class="card cv"><div class="cvh"><h2>Bagan struktur</h2>
@@ -127,7 +129,7 @@ button.sm{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:10px}
 </section>
 </main>
 <div class="bar hide" id="bar"><div class="in"><label class="ck" id="ackl"><input type="checkbox" id="ack"><span>Saya menyatakan data pada bagan ini benar dan dapat dipertanggungjawabkan.</span></label><button id="send">Simpan bagan</button></div></div>
-<script src="bagan_core.js"></script>
+<script src="bagan_core.js?v=2"></script>
 <script>
 (function(){
 var API="https://starlite-perseroan.hsans-din.workers.dev/",$=function(i){return document.getElementById(i)},esc=BG.esc;
@@ -143,6 +145,28 @@ api("bg.names").then(function(j){S.names=j.items;$("dl").innerHTML=j.items.map(f
 $("nm").addEventListener("input",onName);$("nm").addEventListener("change",onName);
 ["pin"].forEach(function(i){$(i).addEventListener("keydown",function(e){if(e.key==="Enter")$("go").click()})});
 var MAILRE=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]{2,}$/;
+/* v2 (10 Des 2026): email penerima surat — lihat & ajukan perubahan (diverifikasi Vendor Management lewat Apps Script) */
+var GAS="https://script.google.com/macros/s/AKfycby9hJGo8rN0atk6OguUTA4v4Eq2skh1j3ic-jm1U6Rf-AE_JlHgW9MzPZCrlXHSpW-Y/exec";
+function gas(a,b){return fetch(GAS,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action:a},b||{}))}).then(function(r){return r.text()}).then(function(t){var j;try{j=JSON.parse(t)}catch(e){throw new Error("Server sedang sibuk. Coba lagi sebentar.")}if(!j.ok)throw new Error(j.error||"Permintaan gagal");return j}).catch(function(e){throw e instanceof TypeError?new Error("Tidak ada koneksi. Periksa internet Anda lalu coba lagi."):e})}
+function mlTgl(v){var d=new Date(v);return isNaN(d)?"":d.toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"})+" "+d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})}
+function mlChips(a){return a&&a.length?a.map(function(x){return'<span class="tag" style="background:#eef4fb;color:#0b3b70;font-weight:600">'+esc(x)+"</span>"}).join(""):'<i>Belum ada email terdaftar</i>'}
+function mlShow(j){S.ml=j;$("mll").innerHTML=mlChips(j.emails);var h="";
+  if(j.pending)h+='<div class="msg" style="background:#fffbeb;color:#92400e"><b>⏳ Ajuan perubahan menunggu persetujuan</b> ('+esc(mlTgl(j.pending.at))+')<br>Email baru: '+esc(j.pending.emails.join(", "))+"<br>Selama menunggu, surat tetap dikirim ke email terdaftar di atas.</div>";
+  else if(j.last&&j.last.status==="ditolak")h+='<div class="msg err"><b>Ajuan terakhir ditolak</b> ('+esc(mlTgl(j.last.at))+"). Alasan: "+esc(j.last.reason||"-")+"</div>";
+  else if(j.last&&j.last.status==="disetujui")h+='<div class="msg okm">✓ Perubahan terakhir disetujui '+esc(mlTgl(j.last.at))+".</div>";
+  $("mls").innerHTML=h;$("mlb").textContent=j.pending?"Ubah ajuan":"Ajukan perubahan"}
+function mlLoad(){$("mlf").classList.add("hide");msg("m5","");$("mll").textContent="Memuat…";$("mls").innerHTML="";
+  $("mlc").classList.remove("hide");gas("bgm.get",{row:S.row,pin:S.pin}).then(mlShow).catch(function(e){if(/Aksi tidak dikenal/i.test(e.message)){$("mlc").classList.add("hide");return}$("mll").innerHTML='<span style="color:#9f1239">'+esc(e.message)+'</span> <button class="g sm" type="button" id="mlr">Coba lagi</button>';var r=$("mlr");if(r)r.onclick=mlLoad})}
+$("mlb").onclick=function(){var f=$("mlf"),open=f.classList.contains("hide");f.classList.toggle("hide",!open);msg("m5","");
+  if(open){var j=S.ml||{};$("mle").value=((j.pending&&j.pending.emails)||j.emails||[]).join("\n");$("mla").value=(j.pending&&j.pending.alasan)||"";$("mle").focus()}};
+$("mlx").onclick=function(){$("mlf").classList.add("hide");msg("m5","")};
+$("mlk").onclick=function(){var raw=$("mle").value,al=$("mla").value.trim(),list=raw.split(/[\s,;]+/).map(function(x){return x.trim().toLowerCase()}).filter(Boolean);
+  if(!list.length)return msg("m5","Isi minimal satu email.","err");
+  var bad=list.filter(function(x){return!MAILRE.test(x)});if(bad.length)return msg("m5","Format email tidak valid: "+bad.join(", "),"err");
+  if(al.length<5)return msg("m5","Isi alasan perubahan (minimal 5 karakter).","err");
+  var b=this;b.disabled=true;b.textContent="Mengirim…";msg("m5","");
+  gas("bgm.req",{row:S.row,pin:S.pin,emails:list,alasan:al}).then(function(j){mlShow(j);$("mlf").classList.add("hide");msg("m5","");$("mls").insertAdjacentHTML("afterbegin",'<div class="msg okm">Ajuan terkirim. Vendor Management akan memverifikasi; pemberitahuan juga dikirim ke email terdaftar.</div>')}).catch(function(e){msg("m5",e.message,"err")}).finally(function(){b.disabled=false;b.textContent="Kirim ajuan"})};
+
 $("fgt").onclick=function(){var x=find();if(!x)return msg("m1","Pilih nama mitra dulu.","err");msg("m1","");$("fp").classList.toggle("hide");msg("m4","")};
 $("fpq").onclick=function(){var x=find();if(!x)return msg("m4","Pilih nama mitra dulu.","err");var b=this;b.disabled=true;msg("m4","");
   api(S.mode==="v"?"bg.v.req":"bg.fp.req",{row:x.row}).then(function(j){msg("m4","Kode dikirim ke "+j.mask+". Cek inbox atau spam.","okm");$("fcl").textContent="Kode dari email "+j.mask;var f=$("fp2");f.style.display="grid";f.classList.remove("hide");$("fcode").focus()}).catch(function(e){msg("m4",e.message,"err")}).finally(function(){b.disabled=false})};
@@ -174,7 +198,7 @@ function start(j){
   
   if(!S.data.posisi.length)S.data.posisi.push(np(""));
   normalize();ensureWajib();prefill();emState(false);S.sel=(S.data.posisi.filter(function(p){return!p.atasan})[0]||S.data.posisi[0]).id;
-  S.z=0;fitZoom();paint();centerVp();showPub(j);
+  S.z=0;fitZoom();paint();centerVp();showPub(j);mlLoad();
 }
 /* susunan acuan utama (atasan -> bawahan); posisi non-direktur awalnya kosong, diisi lewat "Isi orang" */
 /* DAFTAR POSISI WAJIB: isi dari Vendor Management. Contoh: {k:"dirut",label:"Direktur Utama",ic:"👔"}. Kosong = ikon tidak tampil. */

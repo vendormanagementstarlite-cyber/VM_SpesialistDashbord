@@ -1,14 +1,17 @@
-/* STARLITE · Bagan Struktur Mitra — penggambar bagan + unduh PNG/PDF (dipakai form mitra dan Info Perseroan) */
+/* STARLITE · Bagan Struktur Mitra — penggambar bagan + unduh PNG/PDF (dipakai form mitra dan Info Perseroan)
+   v2 (10 Des 2026): di tampilan bagan, No HP diklik → buka WhatsApp; email diklik → disalin. */
 (function (g) {
   "use strict";
   var W = 196, GX = 20, GY = 46, TXT = "#0f172a", MUT = "#64748b", ACC = "#0b5cad";
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* nomor HP Indonesia → format wa.me (62…); kosong bila tidak valid */
+  function waNum(v) { var d = String(v || "").replace(/[^\d+]/g, ""); if (d.indexOf("+") === 0) d = d.slice(1); d = d.replace(/\D/g, ""); if (d.indexOf("0") === 0) d = "62" + d.slice(1); else if (d.indexOf("8") === 0) d = "62" + d; return /^62\d{8,13}$/.test(d) ? d : ""; }
   function cut(s, n) { s = String(s || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
   function lines(p) {
     var o = (p.orang || []).filter(function (x) { return x.nama; }), out = [];
     if (p.ket === "kosong" || !o.length) return [{ t: "(posisi kosong)", m: 1 }];
     var many = o.length > 1, lim = many ? 2 : 3;
-    o.slice(0, lim).forEach(function (x) { out.push({ t: x.nama, b: 1 }); if (x.hp) out.push({ t: "HP " + x.hp, c: x.hp }); if (x.email) out.push({ t: x.email, s: 1, c: x.email }); });
+    o.slice(0, lim).forEach(function (x) { out.push({ t: x.nama, b: 1 }); if (x.hp) out.push({ t: "HP " + x.hp, c: x.hp, wa: waNum(x.hp) }); if (x.email) out.push({ t: x.email, s: 1, c: x.email }); });
     if (o.length > lim) out.push({ t: "+" + (o.length - lim) + " orang", m: 1 });
     var sites = {}; o.forEach(function (x) { (x.site || []).forEach(function (s) { sites[s] = 1; }); });
     var ns = Object.keys(sites).length;
@@ -45,7 +48,13 @@
       s += '<g data-id="' + esc(p.id) + '"><rect x="' + n.x + '" y="' + n.y + '" width="' + W + '" height="' + L.H + '" rx="9" fill="' + (em ? "#f8fafc" : "#fff") + '" stroke="' + (em ? "#94a3b8" : bc) + '" stroke-width="1.3"' + (em ? ' stroke-dasharray="5 4"' : "") + "/>" +
         '<path d="M' + n.x + " " + (n.y + 28) + "V" + (n.y + 9) + "a9 9 0 0 1 9 -9H" + (n.x + W - 9) + "a9 9 0 0 1 9 9V" + (n.y + 28) + 'Z" fill="' + bc + '"/>' +
         '<text x="' + (n.x + 12) + '" y="' + (n.y + 18.5) + '" font-size="12" font-weight="700" fill="' + tc + '">' + esc(cut(p.jabatan, 28)) + "</text>";
-      ls.forEach(function (l, i) { s += '<text x="' + (n.x + 12) + '" y="' + (n.y + 45 + i * 13) + '" font-size="' + (l.s ? 9.5 : 10.5) + '"' + (l.b ? ' font-weight="600"' : "") + ' fill="' + (l.m ? MUT : TXT) + '"' + (l.m ? ' font-style="italic"' : "") + ">" + esc(cut(l.t, l.s ? 31 : 29)) + "</text>"; if (o.copy && l.c) s += '<g class="bgcp" data-cp="' + esc(l.c) + '" transform="translate(' + (n.x + W - 22) + " " + (n.y + 45 + i * 13 - 10) + ')" style="cursor:pointer"><title>Salin</title><rect x="-3" y="-3" width="20" height="17" fill="#fff" fill-opacity="0.01"/><rect x="4" y="3" width="7" height="8" rx="1.3" fill="none" stroke="#64748b" stroke-width="1.1"/><rect x="1" y="0.5" width="7" height="8" rx="1.3" fill="#fff" stroke="#64748b" stroke-width="1.1"/></g>'; });
+      ls.forEach(function (l, i) {
+        var ty = n.y + 45 + i * 13, act = o.copy && l.c, isWa = act && l.wa;
+        var at = act ? (isWa ? ' data-wa="' + esc(l.wa) + '"' : ' data-cp="' + esc(l.c) + '"') + ' style="cursor:pointer"' : "";
+        s += '<text x="' + (n.x + 12) + '" y="' + ty + '" font-size="' + (l.s ? 9.5 : 10.5) + '"' + (l.b ? ' font-weight="600"' : "") + ' fill="' + (l.m ? MUT : (act ? ACC : TXT)) + '"' + (l.m ? ' font-style="italic"' : "") + (act ? ' text-decoration="underline"' : "") + at + ">" + (act ? "<title>" + (isWa ? "Buka WhatsApp" : "Salin email") + "</title>" : "") + esc(cut(l.t, l.s ? 31 : 29)) + "</text>";
+        if (isWa) s += '<g class="bgwa" data-wa="' + esc(l.wa) + '" transform="translate(' + (n.x + W - 22) + " " + (ty - 10) + ')" style="cursor:pointer"><title>Buka WhatsApp</title><rect x="-3" y="-3" width="20" height="17" fill="#fff" fill-opacity="0.01"/><circle cx="7" cy="6" r="6.4" fill="#25d366"/><path d="M4.4 3.3c.2-.4.7-.4.9-.1l.8 1.1c.2.3.1.6-.1.8l-.4.4c.4.9 1.1 1.6 2 2l.4-.4c.2-.2.5-.3.8-.1l1.1.8c.3.2.3.7-.1.9l-.6.5c-.5.4-1.2.4-1.8.1C6 8.6 4.9 7.5 4.2 6.2c-.3-.6-.3-1.3.1-1.8z" fill="#fff"/></g>';
+        else if (act) s += '<g class="bgcp" data-cp="' + esc(l.c) + '" transform="translate(' + (n.x + W - 22) + " " + (ty - 10) + ')" style="cursor:pointer"><title>Salin</title><rect x="-3" y="-3" width="20" height="17" fill="#fff" fill-opacity="0.01"/><rect x="4" y="3" width="7" height="8" rx="1.3" fill="none" stroke="#64748b" stroke-width="1.1"/><rect x="1" y="0.5" width="7" height="8" rx="1.3" fill="#fff" stroke="#64748b" stroke-width="1.1"/></g>';
+      });
       s += "</g>";
     });
     var top = o.title ? 38 : 0, w = Math.max(L.w, 360), h = L.h + top;
@@ -109,6 +118,8 @@
   function bindCopy(el) {
     if (!el || el.__bgcp) return; el.__bgcp = 1;
     el.addEventListener("click", function (e) {
+      var w = e.target.closest ? e.target.closest("[data-wa]") : null;
+      if (w) { e.preventDefault(); e.stopPropagation(); var u = "https://wa.me/" + w.getAttribute("data-wa"), win = null; try { win = window.open(u, "_blank"); if (win) win.opener = null; } catch (x) { } if (!win) { var a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); } return; }
       var t = e.target.closest ? e.target.closest("[data-cp]") : null; if (!t) return; e.preventDefault(); e.stopPropagation();
       var v = t.getAttribute("data-cp"), done = function () {
         var b = document.createElement("div"); b.textContent = "Disalin: " + (v.length > 34 ? v.slice(0, 33) + "…" : v); b.setAttribute("role", "status");
