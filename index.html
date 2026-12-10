@@ -8166,7 +8166,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
 .em-bad{color:var(--pj-bad);font-weight:700}
 #view-email .em-fl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
 #view-email .em-fl-t{font-size:11px;font-weight:700;color:var(--pj-mute);min-width:52px}
-#view-email .em-chip{border:1px solid var(--pj-line);background:var(--pj-bg);color:var(--pj-ink);border-radius:99px;padding:5px 11px;font-size:12px;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}
+#view-email .em-chip-unused{border:1px solid var(--pj-line);background:var(--pj-bg);color:var(--pj-ink);border-radius:99px;padding:5px 11px;font-size:12px;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}
 #view-email .em-chip b{font-size:11px;color:var(--pj-mute);font-weight:700}
 #view-email .em-chip:hover{background:var(--pj-bg2)}
 #view-email .em-chip.on{border-color:var(--pj-acc2);background:var(--pj-bg2);box-shadow:0 0 0 2px rgba(8,145,178,.18);font-weight:700}
@@ -8564,9 +8564,8 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   var toast = function (m, t, d) { try { showToast(m, t || 'info', d); } catch (e) { } };
   var api = function (a, b, t) { return apiPost(a, b || {}, t); };
   var S = { items: [], cfg: null, tags: [], tabs: [], trkErr: '', tokens: [], loaded: false, loading: false, sel: {}, quota: null, page: 1, per: 50,
-    f: { q: '', st: {}, trk: {}, jenis: {}, tag: {}, mail: '', mode: 'and' } };
-  var GROUPS = [['st', 'Status'], ['trk', 'Tracker'], ['jenis', 'Jenis'], ['tag', 'Label']];
-
+    f: { q: '', st: '', tag: '', mail: '' } };
+  
   function isMain() { try { return !!currentUser && (currentUser.role === 'owner' || !!(currentUser.perms || {}).email); } catch (e) { return false; } }
   try { if (typeof PERMS !== 'undefined' && !PERMS.some(function (p) { return p.key === 'email'; })) PERMS.push({ key: 'email', group: 'Email', label: 'Email Mitra (email massal ke mitra)', icon: 'fa-envelope' }); } catch (e) { }
   try { if (typeof DEFAULT_ROLE_PERMS !== 'undefined') { DEFAULT_ROLE_PERMS.operator && (DEFAULT_ROLE_PERMS.operator.email = false); DEFAULT_ROLE_PERMS.viewer && (DEFAULT_ROLE_PERMS.viewer.email = false); } } catch (e) { }
@@ -8574,7 +8573,6 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   function testGet() { try { return localStorage.getItem(testKey()) || ''; } catch (e) { return ''; } }
   function testSet(v) { try { localStorage.setItem(testKey(), v); } catch (e) { } }
   function canSend(it) { return it.emails.length > 0; }
-  function short(t) { return String(t).replace(/^Tracker\s+/i, ''); }
 
   /* ---------- kerangka ---------- */
   function mount() {
@@ -8585,20 +8583,22 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     sec.innerHTML =
       '<div class="glass-panel rounded-2xl p-4">' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><div><h2 class="pj-title" style="font-size:17px;font-weight:800;margin:0;color:var(--pj-ink)">Email</h2><p class="em-mute" style="margin:2px 0 0">Email massal ke mitra · data dari Info Perseroan · subjek dan isi bisa diubah kapan saja</p></div>' +
-      '<div class="pj-tb"><button class="pj-btn" id="em-tagbtn" title="Buat, ganti nama, atau hapus label (mis. Tier 1)"><i class="fa-solid fa-tags"></i> Label</button><button class="pj-btn" id="em-cfgbtn" title="Ubah subjek, isi, dan CC bawaan"><i class="fa-solid fa-pen-to-square"></i> Templat</button><button class="pj-btn" id="em-reload" title="Ambil data terbaru dari Info Perseroan dan Tracker"><i class="fa-solid fa-rotate"></i> Sync</button></div></div>' +
+      '<div class="pj-tb"><button class="pj-btn" id="em-tagbtn" title="Buat, ganti nama, atau hapus label (mis. Tier 1)"><i class="fa-solid fa-tags"></i> Label</button><button class="pj-btn" id="em-cfgbtn" title="Ubah subjek, isi, dan CC bawaan"><i class="fa-solid fa-pen-to-square"></i> Templat</button><button class="pj-btn" id="em-reload" title="Ambil data terbaru dari Info Perseroan"><i class="fa-solid fa-rotate"></i> Sync</button></div></div>' +
       '<div class="pj-ctl" style="margin-top:12px"><div class="pj-search" style="flex:1 1 220px"><input type="text" class="field w-full" id="em-q" placeholder="Cari mitra, nama singkat, email…"></div>' +
-      '<select class="field" id="em-mail"><option value="">Semua (email)</option><option value="ada">Punya email</option><option value="tanpa">Tanpa email</option></select>' +
+      '<select class="field" id="em-fst" title="Filter status mitra"><option value="">All (semua status)</option><option value="Aktif">Mitra Aktif</option><option value="Tidak Aktif">Mitra Tidak Aktif</option></select>' +
+      '<select class="field" id="em-ftag" title="Filter label (mis. Tier 1, Inner City)"><option value="">All (semua label)</option></select>' +
       '<span class="pj-badge" id="em-badge">0 Mitra</span></div>' +
-      '<div id="em-filters"></div></div>' +
+      '</div>' +
       '<div class="glass-panel rounded-2xl overflow-hidden"><div class="em-bulk" id="em-bulk"></div>' +
-      '<div class="em-wrap"><table class="em-t"><thead><tr><th class="ck"><input type="checkbox" id="em-all" title="Pilih semua di halaman ini"></th><th>Mitra</th><th>Jenis</th><th>Status</th><th>Tracker</th><th>Label</th><th>Email (Info Perseroan)</th></tr></thead><tbody id="em-tbody"><tr><td colspan="7"><div class="pj-load"><span class="pj-spin"></span> Memuat…</div></td></tr></tbody></table></div>' +
+      '<div class="em-wrap"><table class="em-t"><thead><tr><th class="ck"><input type="checkbox" id="em-all" title="Pilih semua di halaman ini"></th><th>Mitra</th><th>Status</th><th>Label</th><th>Email (Info Perseroan)</th></tr></thead><tbody id="em-tbody"><tr><td colspan="5"><div class="pj-load"><span class="pj-spin"></span> Memuat…</div></td></tr></tbody></table></div>' +
       '<div class="pj-pager"><span id="em-count"></span><span id="em-pager" style="display:flex;gap:6px"></span></div></div>';
     ref.parentNode.insertBefore(sec, ref.nextSibling);
     $id('em-reload').onclick = function () { load(true); };
     $id('em-cfgbtn').onclick = openCfg;
     $id('em-tagbtn').onclick = openTags;
     $id('em-q').oninput = function () { S.f.q = this.value; S.page = 1; render(); };
-    $id('em-mail').onchange = function () { S.f.mail = this.value; S.page = 1; render(); };
+    $id('em-fst').onchange = function () { S.f.st = this.value; S.page = 1; render(); };
+    $id('em-ftag').onchange = function () { S.f.tag = this.value; S.page = 1; render(); };
     $id('em-all').onchange = function () { var on = this.checked; pageRows().forEach(function (it) { if (on && canSend(it)) S.sel[it.row] = 1; else delete S.sel[it.row]; }); render(); };
   }
   function mountNav() {
@@ -8618,64 +8618,38 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     if (S.loaded && !force) { render(); return; }
     S.loading = true;
     var btn = $id('em-reload'); if (btn) btn.disabled = true;
-    if (!S.loaded) $id('em-tbody').innerHTML = '<tr><td colspan="7"><div class="pj-load"><span class="pj-spin"></span> Memuat Info Perseroan dan Tracker…</div></td></tr>';
+    if (!S.loaded) $id('em-tbody').innerHTML = '<tr><td colspan="5"><div class="pj-load"><span class="pj-spin"></span> Memuat Info Perseroan…</div></td></tr>';
     api('em.list', { fresh: !!force }, 120000).then(function (r) {
-      S.items = (r.items || []).map(function (it) { it.emails = it.emails || []; it.trk = it.trk || []; it.tags = it.tags || []; return it; });
-      S.cfg = r.cfg; S.tags = r.tags || []; S.tabs = r.trackerTabs || []; S.trkErr = r.trackerErr || ''; S.tokens = r.tokens || []; S.subjDefault = r.subjDefault; S.isiDefault = r.isiDefault; S.quota = r.quota; S.loaded = true;
+      S.items = (r.items || []).map(function (it) { it.emails = it.emails || []; it.tags = it.tags || []; return it; });
+      S.cfg = r.cfg; S.tags = r.tags || []; S.tokens = r.tokens || []; S.subjDefault = r.subjDefault; S.isiDefault = r.isiDefault; S.quota = r.quota; S.loaded = true;
       var keep = {}; S.items.forEach(function (it) { if (S.sel[it.row] && canSend(it)) keep[it.row] = 1; }); S.sel = keep;
-      if (S.trkErr) toast(S.trkErr, 'error', 8000);
       render();
       if (force) toast('Data Email diperbarui', 'success');
     }).catch(function (e) {
-      if (!S.loaded) $id('em-tbody').innerHTML = '<tr><td colspan="7"><div class="pj-load" style="color:var(--pj-bad)"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(e.message) + '</div></td></tr>';
+      if (!S.loaded) $id('em-tbody').innerHTML = '<tr><td colspan="5"><div class="pj-load" style="color:var(--pj-bad)"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(e.message) + '</div></td></tr>';
       toast('Gagal memuat Email: ' + e.message, 'error', 7000);
     }).then(function () { S.loading = false; if (btn) btn.disabled = false; });
   }
 
-  /* ---------- filter ---------- */
-  function vals(it, g) {
-    if (g === 'st') return [it.status || '(Belum diisi)'];
-    if (g === 'trk') return it.trk.length ? it.trk : ['(Tidak di Tracker)'];
-    if (g === 'jenis') return [it.jenis || '(Kosong)'];
-    return it.tags;
-  }
-  function options(g) {
-    var m = {};
-    S.items.forEach(function (it) { vals(it, g).forEach(function (v) { m[v] = (m[v] || 0) + 1; }); });
-    if (g === 'tag') S.tags.forEach(function (t) { if (!(t.tag in m)) m[t.tag] = 0; });
-    if (g === 'trk') S.tabs.forEach(function (t) { if (!(t in m)) m[t] = 0; });
-    var keys = Object.keys(m);
-    if (g === 'st') keys.sort(function (a, b) { var o = { 'Aktif': 0, 'Tidak Aktif': 1 }; return (o[a] == null ? 9 : o[a]) - (o[b] == null ? 9 : o[b]); });
-    else if (g === 'trk') keys.sort(function (a, b) { var i = S.tabs.indexOf(a), j = S.tabs.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
-    else keys.sort();
-    return keys.map(function (k) { return [k, m[k]]; });
-  }
-  function activeGroups() { return GROUPS.filter(function (g) { return Object.keys(S.f[g[0]]).length; }); }
+  /* ---------- filter: Status dan Label (dua saja) ---------- */
   function matches(it) {
     var f = S.f, terms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (terms.length) { var h = [it.nama, it.short, it.emails.join(' '), it.direksi].join(' ').toLowerCase(); if (!terms.every(function (t) { return h.indexOf(t) >= 0; })) return false; }
-    if (f.mail === 'ada' && !it.emails.length) return false;
-    if (f.mail === 'tanpa' && it.emails.length) return false;
-    var ag = activeGroups(); if (!ag.length) return true;
-    var res = ag.map(function (g) { return vals(it, g[0]).some(function (v) { return S.f[g[0]][v]; }); });   // dalam satu kelompok: salah satu
-    return f.mode === 'or' ? res.some(Boolean) : res.every(Boolean);   // antar kelompok: semua (atau salah satu)
+    if (f.st && it.status !== f.st) return false;
+    if (f.tag && it.tags.indexOf(f.tag) < 0) return false;
+    return true;
   }
   function visible() { return S.items.filter(matches); }
   function pageRows() { var v = visible(), a = (S.page - 1) * S.per; return v.slice(a, a + S.per); }
   function drawFilters() {
-    var ag = activeGroups(), h = '<div class="em-fl"><button class="em-chip all' + (ag.length ? '' : ' on') + '" data-all="1" title="Tampilkan semua mitra (hapus filter)">All <b>' + S.items.length + '</b></button></div>';
-    GROUPS.forEach(function (g) {
-      var o = options(g[0]); if (!o.length) return;
-      h += '<div class="em-fl"><span class="em-fl-t">' + g[1] + '</span>' + o.map(function (x) { return '<button class="em-chip' + (S.f[g[0]][x[0]] ? ' on' : '') + '" data-g="' + g[0] + '" data-v="' + E(x[0]) + '">' + E(short2(g[0], x[0])) + ' <b>' + x[1] + '</b></button>'; }).join('') + '</div>';
-    });
-    if (ag.length > 1) h += '<div class="em-fl"><span class="em-fl-t">Gabung</span><button class="em-chip' + (S.f.mode === 'and' ? ' on' : '') + '" data-mode="and" title="Mitra harus memenuhi semua kelompok yang dipilih">Semua kelompok</button><button class="em-chip' + (S.f.mode === 'or' ? ' on' : '') + '" data-mode="or" title="Mitra cukup memenuhi salah satu kelompok">Salah satu kelompok</button></div>';
-    if (S.trkErr) h += '<div class="em-mute" style="color:var(--pj-bad);margin-top:6px"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(S.trkErr) + '</div>';
-    var box = $id('em-filters'); box.innerHTML = h;
-    box.querySelectorAll('[data-all]').forEach(function (b) { b.onclick = function () { GROUPS.forEach(function (g) { S.f[g[0]] = {}; }); S.page = 1; render(); }; });
-    box.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var m = S.f[b.dataset.g]; if (m[b.dataset.v]) delete m[b.dataset.v]; else m[b.dataset.v] = 1; S.page = 1; render(); }; });
-    box.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { S.f.mode = b.dataset.mode; S.page = 1; render(); }; });
+    var st = $id('em-fst'), tg = $id('em-ftag'), cnt = function (fn) { return S.items.filter(fn).length; };
+    st.options[0].textContent = 'All (' + S.items.length + ')';
+    st.options[1].textContent = 'Mitra Aktif (' + cnt(function (i) { return i.status === 'Aktif'; }) + ')';
+    st.options[2].textContent = 'Mitra Tidak Aktif (' + cnt(function (i) { return i.status === 'Tidak Aktif'; }) + ')';
+    st.value = S.f.st;
+    if (S.f.tag && !S.tags.some(function (t) { return t.tag === S.f.tag; })) S.f.tag = '';
+    tg.innerHTML = '<option value="">All (semua label)</option>' + S.tags.map(function (t) { return '<option value="' + E(t.tag) + '"' + (t.tag === S.f.tag ? ' selected' : '') + '>' + E(t.tag) + ' (' + t.n + ')</option>'; }).join('');
   }
-  function short2(g, v) { return g === 'trk' ? short(v) : v; }
 
   /* ---------- tampilan ---------- */
   function render() {
@@ -8689,11 +8663,10 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       var ok = canSend(it);
       var em = ok ? '<span title="' + E(it.emails.join(', ')) + '">' + E(it.emails[0]) + (it.emails.length > 1 ? ' <span class="em-mute">+' + (it.emails.length - 1) + '</span>' : '') + '</span>' : '<span class="em-bad" title="Email kosong di Info Perseroan">Tidak ada</span>';
       var st = it.status ? '<span class="em-st ' + (it.status === 'Aktif' ? 'a' : 'n') + '">' + E(it.status) + '</span>' : '<span class="em-mute">—</span>';
-      var tk = it.trk.length ? it.trk.map(function (t) { return '<span class="em-tg trk">' + E(short(t)) + '</span>'; }).join('') : '<span class="em-mute">—</span>';
       var tg = it.tags.length ? it.tags.map(function (t) { return '<span class="em-tg">' + E(t) + '</span>'; }).join('') : '<span class="em-mute">—</span>';
       return '<tr><td class="ck"><input type="checkbox" data-ck="' + it.row + '"' + (S.sel[it.row] && ok ? ' checked' : '') + (ok ? '' : ' disabled title="Email mitra kosong di Info Perseroan"') + '></td>' +
-        '<td class="em-nm"><b>' + E(it.nama) + '</b>' + (it.short ? '<small>' + E(it.short) + '</small>' : '') + '</td><td>' + E(it.jenis) + '</td><td>' + st + '</td><td>' + tk + '</td><td>' + tg + '</td><td>' + em + '</td></tr>';
-    }).join('') : '<tr><td colspan="7"><div class="pj-load">Tidak ada mitra yang sesuai filter.</div></td></tr>';
+        '<td class="em-nm"><b>' + E(it.nama) + '</b>' + (it.short ? '<small>' + E(it.short) + '</small>' : '') + '</td><td>' + st + '</td><td>' + tg + '</td><td>' + em + '</td></tr>';
+    }).join('') : '<tr><td colspan="5"><div class="pj-load">Tidak ada mitra yang sesuai filter.</div></td></tr>';
     $id('em-tbody').querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { if (c.checked) S.sel[c.dataset.ck] = 1; else delete S.sel[c.dataset.ck]; bulk(); syncAll(); }; });
     syncAll();
     $id('em-count').textContent = v.length ? ((S.page - 1) * S.per + 1) + '–' + Math.min(S.page * S.per, v.length) + ' dari ' + v.length : '';
@@ -8879,7 +8852,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       '<div id="em-tg-list" style="margin-top:8px"></div>', 560);
     function draw() {
       $id('em-tg-list').innerHTML = S.tags.length ? S.tags.map(function (t) { return '<div class="em-tgrow"><span><b>' + E(t.tag) + '</b> <span class="em-mute">' + t.n + ' mitra</span></span><span style="display:flex;gap:6px"><button class="pj-btn" data-f="' + E(t.tag) + '" title="Tampilkan mitra berlabel ini"><i class="fa-solid fa-filter"></i></button><button class="pj-btn" data-rn="' + E(t.tag) + '"><i class="fa-solid fa-pen"></i></button><button class="pj-btn" data-del="' + E(t.tag) + '"><i class="fa-solid fa-trash"></i></button></span></div>'; }).join('') : '<div class="em-mute" style="padding:10px 0">Belum ada label. Centang mitra di tabel, lalu klik "Beri label".</div>';
-      ov.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { GROUPS.forEach(function (g) { S.f[g[0]] = {}; }); S.f.tag[b.dataset.f] = 1; S.page = 1; closeOv(); render(); }; });
+      ov.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { S.f.st = ''; S.f.tag = b.dataset.f; S.page = 1; closeOv(); render(); }; });
       ov.querySelectorAll('[data-rn]').forEach(function (b) { b.onclick = function () {
         var row = b.closest('.em-tgrow'), old = b.dataset.rn;
         row.innerHTML = '<input class="field" id="em-rn-in" maxlength="30" value="' + E(old) + '" style="flex:1"><span style="display:flex;gap:6px"><button class="pj-btn pri" id="em-rn-ok">Simpan</button><button class="pj-btn" id="em-rn-no">Batal</button></span>';
@@ -8887,12 +8860,12 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
         $id('em-rn-no').onclick = draw;
         $id('em-rn-ok').onclick = function () {
           var nn = $id('em-rn-in').value.trim(); if (!nn || nn === old) return draw();
-          api('em.tag', { op: 'rename', tag: old, to: nn }).then(applyTagResult).then(function () { if (S.f.tag[old]) { delete S.f.tag[old]; S.f.tag[nn] = 1; } draw(); render(); toast('Label diganti nama', 'success'); }).catch(function (e) { toast(e.message, 'error', 6000); });
+          api('em.tag', { op: 'rename', tag: old, to: nn }).then(applyTagResult).then(function () { if (S.f.tag === old) S.f.tag = nn; draw(); render(); toast('Label diganti nama', 'success'); }).catch(function (e) { toast(e.message, 'error', 6000); });
         };
       }; });
       ov.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () {
         if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.innerHTML = 'Hapus?'; b.classList.add('pri'); return; }
-        api('em.tag', { op: 'delete', tag: b.dataset.del }).then(applyTagResult).then(function () { delete S.f.tag[b.dataset.del]; draw(); render(); toast('Label dihapus', 'success'); }).catch(function (e) { toast(e.message, 'error', 6000); });
+        api('em.tag', { op: 'delete', tag: b.dataset.del }).then(applyTagResult).then(function () { if (S.f.tag === b.dataset.del) S.f.tag = ''; draw(); render(); toast('Label dihapus', 'success'); }).catch(function (e) { toast(e.message, 'error', 6000); });
       }; });
     }
     draw();
