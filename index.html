@@ -8186,6 +8186,10 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
 #view-email .em-tg{display:inline-block;border-radius:8px;padding:2px 7px;margin:1px 3px 1px 0;font-size:11px;font-weight:700;background:var(--pj-bg2);border:1px solid var(--pj-acc2);color:var(--pj-acc)}
 #view-email .em-tg.trk{border-color:var(--pj-line);color:var(--pj-ink)}
 #view-email .pj-btn[disabled]{opacity:.45;cursor:not-allowed}
+.em-att{border:1px dashed var(--pj-acc2);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12px;display:grid;gap:5px}
+.em-att label{display:flex;gap:6px;align-items:flex-start}
+.em-attlist{font-size:12px;margin:6px 0}
+.em-attlist a{color:var(--pj-acc);text-decoration:underline}
 .em-tgrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px dashed var(--pj-line);font-size:13px}
 .vc-ph button.on{background:var(--pj-acc2);color:#fff}
 </style>
@@ -8749,6 +8753,22 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     });
   }
 
+  /* ---------- lampiran dari folder Drive ---------- */
+  function attHtml(p, cfg) {
+    return '<div class="em-att"><b><i class="fa-solid fa-paperclip"></i> Lampiran per mitra (opsional)</b>' +
+      '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input class="field" id="' + p + '-fold" style="flex:1 1 260px" value="' + E(cfg.folder || '') + '" placeholder="Tempel link folder Drive. Nama file = nama perusahaan"><button type="button" class="pj-btn" id="' + p + '-fchk"><i class="fa-solid fa-folder-open"></i> Cek folder</button></div>' +
+      '<label><input type="checkbox" id="' + p + '-att"' + (cfg.attach !== false ? ' checked' : '') + '> Lampirkan file ke email</label>' +
+      '<label><input type="checkbox" id="' + p + '-share"> Buka akses link file (siapa saja yang punya link bisa melihat), agar link di isi email bisa dibuka mitra</label>' +
+      '<label><input type="checkbox" id="' + p + '-nofile"> Tetap kirim bila file mitra tidak ditemukan</label>' +
+      '<div class="em-mute">Isi folder kosong = tanpa lampiran. Placeholder <b>{{NAMA_FILE}}</b> dan <b>{{LINK_FILE}}</b> terisi otomatis dari file yang cocok.</div><div id="' + p + '-fres"></div></div>';
+  }
+  function attList(x) {
+    var h = '';
+    if (x.files && x.files.length) h += '<div class="em-attlist"><b><i class="fa-solid fa-paperclip"></i> ' + (x.lampir ? 'Dilampirkan' : 'Hanya link') + ':</b> ' + x.files.map(function (f) { return '<a href="' + E(f.url) + '" target="_blank" rel="noopener">' + E(f.name) + '</a>' + (f.size ? ' <span class="em-mute">(' + (f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB') + ')</span>' : ''); }).join(', ') + '</div>';
+    if (x.warn) h += '<div class="vc-res"><span class="er">' + E(x.warn) + '</span></div>';
+    return h;
+  }
+
   /* ---------- kirim ---------- */
   function openSend(list) {
     list = (list || []).filter(canSend);
@@ -8758,15 +8778,16 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     var ov = overlay(hdr('<i class="fa-solid fa-paper-plane"></i> Tulis &amp; kirim email', list.length + ' mitra · dari vendor.management@weave.co.id') +
       '<div class="vc-list" id="em-s-list">' + list.map(function (it) { return '<div><span><b>' + E(it.nama) + '</b></span><span class="x">' + E(it.emails.join(', ')) + '</span></div>'; }).join('') + '</div>' +
       '<label class="pj-field">CC <span class="em-mute">(pisahkan dengan koma)</span><input class="field" id="em-s-cc" value="' + E((cfg.cc || []).join(', ')) + '" placeholder="contoh: atasan@weave.co.id"></label>' +
+      attHtml('em-s', cfg) +
       editorHtml('em-s', cfg.subj, cfg.isi) +
-      '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px"><input type="checkbox" id="em-s-save"> Simpan subjek, isi, dan CC ini sebagai bawaan berikutnya</label>' +
+      '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:6px"><input type="checkbox" id="em-s-save"> Simpan subjek, isi, CC, dan folder lampiran ini sebagai bawaan berikutnya</label>' +
       '<div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--pj-line);padding-top:12px"><b style="font-size:13px">Pratinjau email</b><span id="em-s-pvselw" style="flex:1 1 200px;max-width:100%"></span><button class="pj-btn" id="em-s-prev" style="margin-left:auto"><i class="fa-solid fa-rotate"></i> Muat ulang</button></div>' +
       '<div id="em-s-pv"></div>' +
       '<div class="vc-step"><span id="em-st1">1 · Pratinjau</span><span id="em-st2">2 · Uji ke saya</span><span id="em-st3">3 · Kirim</span></div>' +
       '<label class="pj-field" style="margin-top:10px">Email uji (ke saya)<input class="field" id="em-s-testto" type="email" value="' + E(testGet()) + '" placeholder="' + (currentUser && currentUser.role === 'owner' ? 'kosong = email akun Apps Script' : 'email Anda, wajib diisi untuk kirim uji') + '"></label>' +
       '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="pj-btn" id="em-s-test"><i class="fa-solid fa-vial"></i> Kirim uji ke saya</button><span style="flex:1"></span><button class="pj-btn pri" id="em-s-go" disabled><i class="fa-solid fa-paper-plane"></i> Kirim ' + list.length + ' email</button></div>' +
       '<div id="em-s-cf"></div><div id="em-s-out" style="margin-top:10px"></div>', 820);
-    function opts() { return { cc: $id('em-s-cc').value, subj: $id('em-s-subj').value, isi: $id('em-s-isi').value }; }
+    function opts() { return { cc: $id('em-s-cc').value, subj: $id('em-s-subj').value, isi: $id('em-s-isi').value, folder: $id('em-s-fold').value.trim(), attach: $id('em-s-att').checked, share: $id('em-s-share').checked, noFileOk: $id('em-s-nofile').checked }; }
     function item(it) { return { row: it.row, nama: it.nama }; }
     function steps() {
       $id('em-st1').className = st.prev ? 'ok' : ''; $id('em-st2').className = st.test ? 'ok' : '';
@@ -8785,13 +8806,26 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
         var warn = st.unknown.length ? '<div class="vc-res"><span class="er"><i class="fa-solid fa-triangle-exclamation"></i> Placeholder tidak dikenal: ' + E(st.unknown.join(', ')) + ' — perbaiki dulu sebelum mengirim.</span></div>' : '';
         if (!x.ok) { box.innerHTML = warn + '<div class="vc-res"><span class="er">' + E(x.error) + '</span></div>'; steps(); return; }
         box.innerHTML = warn + '<div class="vc-pvhead"><span>Kepada</span><b>' + E(x.to.join(', ')) + '</b>' + (x.cc.length ? '<span>CC</span><b>' + E(x.cc.join(', ')) + '</b>' : '') + '<span>Subjek</span><b>' + E(x.subjek) + '</b></div>' +
-          '<div class="vc-prev vc-prevh">' + (x.html ? x.html.replace(/<a href=/g, '<a target="_blank" rel="noopener" href=') : E(x.isi)) + '</div>';
+          attList(x) + '<div class="vc-prev vc-prevh">' + (x.html ? x.html.replace(/<a href=/g, '<a target="_blank" rel="noopener" href=') : E(x.isi)) + '</div>';
         st.prev = true; steps();
       }).catch(function (e) { if (my === pvSeq) { box.innerHTML = '<div class="vc-res"><span class="er">' + E(e.message) + '</span></div>'; steps(); } });
     }
     function later() { st.prev = false; st.test = false; steps(); clearTimeout(tmr); tmr = setTimeout(preview, 700); }
     bindEditor('em-s', later);
     $id('em-s-cc').oninput = later;
+    ['em-s-fold', 'em-s-att', 'em-s-share', 'em-s-nofile'].forEach(function (i) { $id(i).addEventListener(i === 'em-s-fold' ? 'input' : 'change', later); });
+    $id('em-s-fchk').onclick = function () {
+      var b = this, box = $id('em-s-fres'), o = opts(); b.disabled = true;
+      box.innerHTML = '<div class="em-mute"><span class="pj-spin"></span> Memeriksa folder dan mencocokkan nama file…</div>';
+      api('em.files', { folder: o.folder }, 120000).then(async function (r) {
+        var miss = [], withF = 0;
+        for (var i = 0; i < list.length; i += 20) {
+          var pr = await api('em.preview', Object.assign({ items: list.slice(i, i + 20).map(item) }, o), 120000);
+          (pr.results || []).forEach(function (x) { if (x.ok && x.files && x.files.length) withF++; else miss.push(x.mitra); });
+        }
+        box.innerHTML = '<div class="vc-res" style="font-size:12px"><b>' + E(r.folderName) + '</b>: ' + r.count + ' file. Dari ' + list.length + ' mitra terpilih: <b>' + withF + ' punya file</b>' + (miss.length ? ', <b class="er">' + miss.length + ' tanpa file</b> (' + E(miss.slice(0, 6).join(', ')) + (miss.length > 6 ? ', …' : '') + ')' : '') + '. File tidak ketemu = nama file belum sama dengan nama perusahaan.</div>';
+      }).catch(function (e) { box.innerHTML = '<div class="vc-res"><span class="er">' + E(e.message) + '</span></div>'; }).then(function () { b.disabled = false; });
+    };
     $id('em-s-prev').onclick = preview;
     if ($id('em-s-pvsel')) $id('em-s-pvsel').onchange = preview;
     $id('em-s-test').onclick = function () {
@@ -8836,13 +8870,15 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     var c = S.cfg; if (!c) return toast('Data belum dimuat', 'error');
     overlay(hdr('<i class="fa-solid fa-pen-to-square"></i> Templat email', 'Subjek, isi, dan CC bawaan setiap kali menulis email. Bisa diubah lagi kapan saja, juga langsung saat mengirim.') +
       '<label class="pj-field">CC bawaan <span class="em-mute">(pisahkan dengan koma)</span><input class="field" id="em-c-cc" value="' + E((c.cc || []).join(', ')) + '"></label>' +
+      '<label class="pj-field">Folder lampiran Drive <span class="em-mute">(nama file = nama perusahaan; kosongkan bila tanpa lampiran)</span><input class="field" id="em-c-fold" value="' + E(c.folder || '') + '" placeholder="https://drive.google.com/drive/folders/…"></label>' +
+      '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:2px 0 8px"><input type="checkbox" id="em-c-att"' + (c.attach !== false ? ' checked' : '') + '> Lampirkan file ke email (bukan hanya link)</label>' +
       editorHtml('em-c', c.subj, c.isi) +
       '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="pj-btn" id="em-c-reset">Kembalikan templat awal</button><button class="pj-btn pri" id="em-c-save"><i class="fa-solid fa-floppy-disk"></i> Simpan</button></div>', 780);
     bindEditor('em-c');
     $id('em-c-reset').onclick = function () { $id('em-c-subj').value = S.subjDefault || ''; $id('em-c-isi').value = S.isiDefault || ''; toast('Templat awal dimuat. Klik Simpan untuk memakai.', 'info'); };
     $id('em-c-save').onclick = function () {
       var b = this; b.disabled = true;
-      api('em.cfg.save', { cfg: { cc: $id('em-c-cc').value, subj: $id('em-c-subj').value, isi: $id('em-c-isi').value } })
+      api('em.cfg.save', { cfg: { cc: $id('em-c-cc').value, subj: $id('em-c-subj').value, isi: $id('em-c-isi').value, folder: $id('em-c-fold').value.trim(), attach: $id('em-c-att').checked } })
         .then(function (r) { S.cfg = r.cfg; toast('Templat Email tersimpan', 'success'); closeOv(); })
         .catch(function (e) { b.disabled = false; toast(e.message, 'error', 6000); });
     };
