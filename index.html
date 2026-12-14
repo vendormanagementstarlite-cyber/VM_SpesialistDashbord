@@ -7830,6 +7830,32 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   function canSend(it) { return it.emails.length > 0; }
   function short(t) { return String(t).replace(/^Tracker\s+/i, ''); }
 
+
+  /* ---------- ikon di bar atas (sejajar tombol mode gelap), hanya tampil di menu Email ---------- */
+  var TOPBTN = [
+    ['sync', 'fa-folder-tree', 'Sinkron lampiran: tempel link folder, cocokkan file dengan mitra', function () { openSync(); }],
+    ['tag', 'fa-tags', 'Label mitra (mis. Tier 1): buat, ganti nama, hapus', function () { openTags(); }],
+    ['cfg', 'fa-pen-to-square', 'Templat email: subjek, isi, CC, folder lampiran bawaan', function () { openCfg(); }],
+    ['reload', 'fa-arrows-rotate', 'Muat ulang data Email dari Info Perseroan dan Tracker', function () { load(true); }]
+  ];
+  function mountTop() {
+    Array.prototype.forEach.call(document.querySelectorAll('.tb-actions'), function (a) {
+      var th = a.querySelector('[onclick="toggleTheme()"]'); if (!th || a.querySelector('.em-tbx')) return;
+      TOPBTN.forEach(function (t) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'tb-btn em-tbx'; b.dataset.k = t[0];
+        b.title = t[2]; b.setAttribute('aria-label', t[2]); b.style.display = 'none';
+        b.innerHTML = '<i class="fa-solid ' + t[1] + '"></i>'; b.onclick = t[3];
+        a.insertBefore(b, th);
+      });
+    });
+  }
+  function onEmail() { var v = $id('view-email'); return !!v && !v.classList.contains('hidden') && isMain(); }
+  function syncTop() {
+    mountTop(); var on = onEmail();
+    Array.prototype.forEach.call(document.querySelectorAll('.em-tbx'), function (b) { b.style.display = on ? '' : 'none'; });
+  }
+  function topBusy(v) { Array.prototype.forEach.call(document.querySelectorAll('.em-tbx[data-k="reload"]'), function (b) { b.disabled = v; }); }
+
   /* ---------- kerangka ---------- */
   function mount() {
     if ($id('view-email')) return;
@@ -7839,7 +7865,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     sec.innerHTML =
       '<div class="glass-panel rounded-2xl p-4">' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><div><h2 class="pj-title" style="font-size:17px;font-weight:800;margin:0;color:var(--pj-ink)">Email</h2><p class="em-mute" style="margin:2px 0 0">Email massal ke mitra · data dari Info Perseroan · subjek dan isi bisa diubah kapan saja</p></div>' +
-      '<div class="pj-tb"><button class="pj-btn" id="em-syncbtn" title="Masukkan link folder lampiran, lalu sinkronkan: tiap mitra dicocokkan dengan file berdasarkan nama perusahaan"><i class="fa-solid fa-folder-tree"></i> Sinkron lampiran</button><button class="pj-btn" id="em-tagbtn" title="Buat, ganti nama, atau hapus label (mis. Tier 1)"><i class="fa-solid fa-tags"></i> Label</button><button class="pj-btn" id="em-cfgbtn" title="Ubah subjek, isi, dan CC bawaan"><i class="fa-solid fa-pen-to-square"></i> Templat</button><button class="pj-btn" id="em-reload" title="Ambil data terbaru dari Info Perseroan dan Tracker"><i class="fa-solid fa-rotate"></i> Sync</button></div></div>' +
+      '</div>' +
       '<div class="pj-ctl" style="margin-top:12px"><div class="pj-search" style="flex:1 1 220px"><input type="text" class="field w-full" id="em-q" placeholder="Cari mitra, nama singkat, email…"></div>' +
       '<div class="em-ff"><button type="button" class="pj-btn" id="em-fbtn" aria-haspopup="true" aria-expanded="false"></button><div class="em-fp" id="em-fp" hidden></div></div>' +
       '<span class="pj-badge" id="em-badge">0 Mitra</span></div>' +
@@ -7848,10 +7874,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       '<div class="em-wrap"><table class="em-t"><thead><tr><th class="ck"><input type="checkbox" id="em-all" title="Pilih semua di halaman ini"></th><th>Mitra</th><th>Jenis</th><th>Status</th><th>Tracker</th><th>Label</th><th>Lampiran</th><th>Email (Info Perseroan)</th></tr></thead><tbody id="em-tbody"><tr><td colspan="8"><div class="pj-load"><span class="pj-spin"></span> Memuat…</div></td></tr></tbody></table></div>' +
       '<div class="pj-pager"><span id="em-count"></span><span id="em-pager" style="display:flex;gap:6px"></span></div></div>';
     ref.parentNode.insertBefore(sec, ref.nextSibling);
-    $id('em-reload').onclick = function () { load(true); };
-    $id('em-cfgbtn').onclick = openCfg;
-    $id('em-tagbtn').onclick = openTags;
-    $id('em-syncbtn').onclick = openSync;
+    mountTop(); syncTop();
     $id('em-q').oninput = function () { S.f.q = this.value; S.page = 1; render(); };
     if (!$id('em-fcss')) { var st = document.createElement('style'); st.id = 'em-fcss'; st.textContent =
       '#view-email .em-ff{position:relative}#view-email .em-fp{position:absolute;z-index:30;top:calc(100% + 6px);right:0;width:min(340px,calc(100vw - 32px));max-height:min(70vh,460px);overflow:auto;background:var(--pj-bg);border:1px solid var(--pj-line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:6px 12px 12px}' +
@@ -7878,7 +7901,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     if (S.loading) return;
     if (S.loaded && !force) { render(); return; }
     S.loading = true;
-    var btn = $id('em-reload'); if (btn) btn.disabled = true;
+    topBusy(true);
     if (!S.loaded) $id('em-tbody').innerHTML = '<tr><td colspan="8"><div class="pj-load"><span class="pj-spin"></span> Memuat Info Perseroan dan Tracker…</div></td></tr>';
     api('em.list', { fresh: !!force }, 120000).then(function (r) {
       S.items = (r.items || []).map(function (it) { it.emails = it.emails || []; it.trk = it.trk || []; it.tags = it.tags || []; return it; });
@@ -7890,7 +7913,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     }).catch(function (e) {
       if (!S.loaded) $id('em-tbody').innerHTML = '<tr><td colspan="8"><div class="pj-load" style="color:var(--pj-bad)"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(e.message) + '</div></td></tr>';
       toast('Gagal memuat Email: ' + e.message, 'error', 7000);
-    }).then(function () { S.loading = false; if (btn) btn.disabled = false; });
+    }).then(function () { S.loading = false; topBusy(false); });
   }
 
   /* ---------- filter ---------- */
@@ -8280,9 +8303,9 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   }
   /* ---------- sambungan ke dashboard ---------- */
   try { var oAllowed = allowedTab; allowedTab = window.allowedTab = function (b) { if (b === 'email') return isMain() ? 'email' : oAllowed('dashboard'); return oAllowed.apply(this, arguments); }; } catch (e) { }
-  try { var oApply = applyPermissions; applyPermissions = window.applyPermissions = function () { var r = oApply.apply(this, arguments); mountNav(); syncNav(); return r; }; } catch (e) { }
-  try { var oSwitch = switchTab; switchTab = window.switchTab = function (b) { if (b === 'email') mount(); var r = oSwitch.apply(this, arguments); if (b === 'email' && isMain()) load(false); return r; }; } catch (e) { }
-  mountNav(); mount(); syncNav();
+  try { var oApply = applyPermissions; applyPermissions = window.applyPermissions = function () { var r = oApply.apply(this, arguments); mountNav(); syncNav(); syncTop(); return r; }; } catch (e) { }
+  try { var oSwitch = switchTab; switchTab = window.switchTab = function (b) { if (b === 'email') mount(); var r = oSwitch.apply(this, arguments); if (b === 'email' && isMain()) load(false); syncTop(); return r; }; } catch (e) { }
+  mountNav(); mount(); syncNav(); syncTop(); setInterval(syncTop, 1500);
   window.EM_UI = { load: load, render: render, state: S };
 })();
 </script>
