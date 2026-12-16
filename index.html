@@ -7927,7 +7927,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var toast = function (m, t, d) { try { showToast(m, t || 'info', d); } catch (e) { } };
   var api = function (a, b, t) { return apiPost(a, b || {}, t); };
-  var S = { items: [], cfg: null, tags: [], tabs: [], trkErr: '', tokens: [], sync: null, att: null, loaded: false, loading: false, sel: {}, quota: null, page: 1, per: 50,
+  var S = { items: [], cfg: null, tags: [], tabs: [], trkErr: '', tokens: [], sync: null, att: null, loaded: false, loading: false, sel: {}, onlySel: false, quota: null, page: 1, per: 50,
     f: { q: '', st: {}, trk: {}, jenis: {}, tag: {}, mail: {}, att: {}, mode: 'and' } };
   var GROUPS = [['st', 'Status'], ['trk', 'Tracker'], ['jenis', 'Jenis'], ['tag', 'Label'], ['mail', 'Email'], ['att', 'Lampiran']];
   var FOPEN = false;
@@ -8051,6 +8051,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   }
   function activeGroups() { return GROUPS.filter(function (g) { return Object.keys(S.f[g[0]]).length; }); }
   function matches(it) {
+    if (S.onlySel && !(S.sel[it.row] && canSend(it))) return false;
     var f = S.f, terms = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (terms.length) { var h = [it.nama, it.short, it.emails.join(' '), it.direksi].join(' ').toLowerCase(); if (!terms.every(function (t) { return h.indexOf(t) >= 0; })) return false; }
     var ag = activeGroups(); if (!ag.length) return true;
@@ -8092,6 +8093,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   /* ---------- tampilan ---------- */
   function render() {
     if (!$id('em-tbody')) return;
+    if (S.onlySel && !selected().length) S.onlySel = false;
     var v = visible(), pages = Math.max(1, Math.ceil(v.length / S.per));
     if (S.page > pages) S.page = pages;
     drawFilters();
@@ -8107,7 +8109,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       return '<tr><td class="ck"><input type="checkbox" data-ck="' + it.row + '"' + (S.sel[it.row] && ok ? ' checked' : '') + (ok ? '' : ' disabled title="Email mitra kosong di Info Perseroan"') + '></td>' +
         '<td class="em-nm"><b>' + E(it.nama) + '</b>' + (it.short ? '<small>' + E(it.short) + '</small>' : '') + '</td><td>' + E(it.jenis) + '</td><td>' + st + '</td><td>' + tk + '</td><td>' + tg + '</td><td>' + at + '</td><td>' + em + '</td></tr>';
     }).join('') : '<tr><td colspan="8"><div class="pj-load">Tidak ada mitra yang sesuai filter.</div></td></tr>';
-    $id('em-tbody').querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { if (c.checked) S.sel[c.dataset.ck] = 1; else delete S.sel[c.dataset.ck]; bulk(); syncAll(); }; });
+    $id('em-tbody').querySelectorAll('[data-ck]').forEach(function (c) { c.onchange = function () { if (c.checked) S.sel[c.dataset.ck] = 1; else delete S.sel[c.dataset.ck]; if (S.onlySel) render(); else { bulk(); syncAll(); } }; });
     syncAll();
     $id('em-count').textContent = v.length ? ((S.page - 1) * S.per + 1) + '–' + Math.min(S.page * S.per, v.length) + ' dari ' + v.length : '';
     $id('em-pager').innerHTML = pages > 1 ? '<button class="pj-btn" data-pg="-1"' + (S.page <= 1 ? ' disabled' : '') + '>‹</button><span style="align-self:center">' + S.page + ' / ' + pages + '</span><button class="pj-btn" data-pg="1"' + (S.page >= pages ? ' disabled' : '') + '>›</button>' : '';
@@ -8118,11 +8120,12 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   function selected() { return S.items.filter(function (it) { return S.sel[it.row] && canSend(it); }); }
   function bulk() {
     var b = $id('em-bulk'), sel = selected(), vis = visible().filter(canSend), nVis = vis.length, allSel = nVis > 0 && vis.every(function (it) { return S.sel[it.row]; });
-    b.innerHTML = (sel.length ? '<b>' + sel.length + ' dipilih</b><button class="pj-btn pri" id="em-b-send"><i class="fa-solid fa-paper-plane"></i> Tulis &amp; kirim email</button><button class="pj-btn" id="em-b-tag"><i class="fa-solid fa-tag"></i> Beri label</button><button class="pj-btn" id="em-b-clr">Batal pilih</button>' : '<span class="em-mute">Centang mitra yang akan diemail. Mitra tanpa email di Info Perseroan tidak bisa dipilih.</span>') +
+    b.innerHTML = (sel.length ? '<b>' + sel.length + ' dipilih</b><button class="pj-btn pri" id="em-b-send"><i class="fa-solid fa-paper-plane"></i> Tulis &amp; kirim email</button><button class="pj-btn" id="em-b-tag"><i class="fa-solid fa-tag"></i> Beri label</button><button class="pj-btn" id="em-b-only">' + (S.onlySel ? '<i class="fa-solid fa-list"></i> Tampilkan semua' : '<i class="fa-solid fa-eye"></i> Tampilkan yang tercentang saja') + '</button><button class="pj-btn" id="em-b-clr">Batal pilih</button>' : '<span class="em-mute">Centang mitra yang akan diemail. Mitra tanpa email di Info Perseroan tidak bisa dipilih.</span>') +
       (nVis && !allSel ? '<button class="pj-btn" id="em-b-all" title="Pilih semua mitra hasil filter yang punya email"><i class="fa-solid fa-check-double"></i> Pilih ' + nVis + ' hasil filter</button>' : '');
     var x;
     if ((x = $id('em-b-send'))) x.onclick = function () { openSend(selected()); };
     if ((x = $id('em-b-tag'))) x.onclick = function () { openTagAssign(selected()); };
+    if ((x = $id('em-b-only'))) x.onclick = function () { S.onlySel = !S.onlySel; S.page = 1; render(); };
     if ((x = $id('em-b-clr'))) x.onclick = function () { S.sel = {}; render(); };
     if ((x = $id('em-b-all'))) x.onclick = function () { visible().filter(canSend).forEach(function (it) { S.sel[it.row] = 1; }); render(); };
   }
@@ -8191,7 +8194,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     S.page = 1; render();
   }
   function openSync() {
-    var cfg = S.cfg || {}, data = null, onlyMiss = true;
+    var cfg = S.cfg || {}, data = null, view = 'has', unused = null;
     var ov = overlay(hdr('<i class="fa-solid fa-folder-tree"></i> Sinkron lampiran', 'Tempel link folder Drive yang berisi file lampiran. Tiap mitra dicocokkan dengan file lewat nama perusahaan, hasilnya dipakai saat kirim email.') +
       '<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><input class="field" id="em-y-fold" style="flex:1 1 260px" value="' + E(cfg.folder || '') + '" placeholder="https://drive.google.com/drive/folders/…"><button type="button" class="pj-btn pri" id="em-y-go"><i class="fa-solid fa-rotate"></i> Sinkronkan</button></div>' +
       '<div class="em-mute" style="margin-top:6px">Aturan cocok: nama file sama dengan nama perusahaan atau nama singkat; bila tidak ada, nama file yang memuat nama perusahaan. Subfolder sampai 3 tingkat ikut dicari. Sinkronkan ulang setelah isi folder berubah.</div>' +
@@ -8201,22 +8204,29 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       if (!S.sync) { info.innerHTML = '<div class="em-mute">Belum ada hasil sinkron.</div>'; res.innerHTML = ''; return; }
       info.innerHTML = '<div class="vc-res"><span class="ok"><i class="fa-solid fa-circle-check"></i> Folder <b>' + E(S.sync.fname) + '</b> · ' + (S.sync.count || 0) + ' file · disinkron ' + E(fmtAt(S.sync.at)) + (S.sync.by ? ' oleh ' + E(S.sync.by) : '') + '</span></div>';
       if (!data) { res.innerHTML = '<div class="pj-load"><span class="pj-spin"></span> Memuat daftar…</div>'; return; }
+      if (unused && unused.length) info.innerHTML += '<div class="vc-res"><span class="er"><i class="fa-solid fa-triangle-exclamation"></i> ' + unused.length + ' file ada di folder tetapi tidak cocok dengan mitra mana pun di Info Perseroan:</span><div style="max-height:110px;overflow:auto;margin-top:4px">' + unused.map(function (f, i) { return (i + 1) + '. ' + E(f.name); }).join('<br>') + '</div><button type="button" class="pj-btn" id="em-y-ucopy" style="margin-top:6px"><i class="fa-solid fa-copy"></i> Salin daftar tidak cocok</button></div>';
+      var uc = $id('em-y-ucopy'); if (uc) uc.onclick = function () { copyText('File tidak cocok dengan Info Perseroan (' + unused.length + '):\n' + unused.map(function (f, i) { return (i + 1) + '. ' + f.name; }).join('\n')); };
       var its = data.slice().sort(function (a, b) { return (a.files.length ? 1 : 0) - (b.files.length ? 1 : 0) || a.nama.localeCompare(b.nama); });
       var miss = its.filter(function (x) { return !x.files.length; }), missA = miss.filter(function (x) { return x.status === 'Aktif'; });
-      var show = onlyMiss && miss.length ? miss : its;
+      var has = its.filter(function (x) { return x.files.length; });
+      var show = view === 'has' ? has : view === 'miss' ? miss : its;
       res.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span><b>' + (its.length - miss.length) + '</b> mitra sudah ada lampiran · <b class="em-bad">' + miss.length + '</b> belum ada (' + missA.length + ' di antaranya Aktif)</span><span style="flex:1"></span>' +
-        '<label style="font-size:12px;display:flex;gap:5px;align-items:center"><input type="checkbox" id="em-y-only"' + (onlyMiss ? ' checked' : '') + '> Hanya yang belum ada</label>' +
+        [['has', 'Sudah ada', has.length], ['miss', 'Belum ada', miss.length], ['all', 'Semua', its.length]].map(function (v) { return '<button type="button" class="pj-btn' + (view === v[0] ? ' pri' : '') + '" data-yv="' + v[0] + '">' + v[1] + ' (' + v[2] + ')</button>'; }).join('') + '</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
         '<button class="pj-btn" id="em-y-copy"><i class="fa-solid fa-copy"></i> Salin daftar belum ada</button><button class="pj-btn" id="em-y-pick"><i class="fa-solid fa-check-double"></i> Pilih yang sudah ada</button></div>' +
         '<div class="em-wrap" style="max-height:340px;overflow:auto;margin-top:8px"><table class="em-t" style="min-width:560px"><thead><tr><th>Mitra</th><th>Status</th><th>Lampiran</th></tr></thead><tbody>' +
+        (show.length ? '' : '<tr><td colspan="3"><div class="pj-load">Tidak ada mitra pada tampilan ini.</div></td></tr>') +
         show.map(function (x) { return '<tr><td class="em-nm"><b>' + E(x.nama) + '</b>' + (x.short ? '<small>' + E(x.short) + '</small>' : '') + '</td><td>' + (x.status ? '<span class="em-st ' + (x.status === 'Aktif' ? 'a' : 'n') + '">' + E(x.status) + '</span>' : '<span class="em-mute">—</span>') + '</td><td>' +
           (x.files.length ? x.files.map(function (f) { return E(f.name) + (f.size ? ' <span class="em-mute">(' + fmtSize(f.size) + ')</span>' : ''); }).join('<br>') : '<span class="em-bad">Belum ada file</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
         '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--pj-line);padding-top:10px"><button class="pj-btn" id="em-y-new"><i class="fa-solid fa-right-left"></i> Ganti folder / lampiran</button><button class="pj-btn" id="em-y-clr"><i class="fa-solid fa-trash"></i> Hapus semua lampiran</button><span class="em-mute">Menghapus tidak menyentuh file di Google Drive. Hanya melepas folder dan hasil sinkron dari aplikasi.</span></div><div id="em-y-cf"></div>';
-      $id('em-y-only').onchange = function () { onlyMiss = this.checked; draw(); };
+      res.querySelectorAll('[data-yv]').forEach(function (b) { b.onclick = function () { view = b.dataset.yv; draw(); }; });
       $id('em-y-copy').onclick = function () { if (!miss.length) return toast('Semua mitra sudah ada lampiran', 'success'); copyText('Mitra belum ada lampiran (' + miss.length + '):\n' + miss.map(function (x, i) { return (i + 1) + '. ' + x.nama + (x.status ? ' (' + x.status + ')' : ''); }).join('\n')); };
       $id('em-y-pick').onclick = function () {
         var has = {}; its.forEach(function (x) { if (x.files.length) has[x.row] = 1; });
         S.sel = {}; S.items.forEach(function (it) { if (has[it.row] && canSend(it)) S.sel[it.row] = 1; });
-        closeOv(); render(); toast(Object.keys(S.sel).length + ' mitra yang sudah ada lampiran dipilih', 'success');
+        var n = Object.keys(S.sel).length, noMail = Object.keys(has).length - n;
+        if (!n) return toast('Tidak ada mitra ber-lampiran yang punya email', 'error', 6000);
+        GROUPS.forEach(function (g) { S.f[g[0]] = {}; }); S.f.q = ''; if ($id('em-q')) $id('em-q').value = ''; S.onlySel = true; S.page = 1;
+        closeOv(); render(); toast(n + ' mitra ber-lampiran dicentang' + (noMail > 0 ? '. ' + noMail + ' tidak ditampilkan karena email kosong' : ''), 'success', 6000);
       };
       $id('em-y-new').onclick = function () { var f = $id('em-y-fold'); f.focus(); f.select(); toast('Tempel link folder yang baru lalu klik Sinkronkan. Semua lampiran lama diganti.', 'info', 7000); };
       $id('em-y-clr').onclick = function () {
@@ -8224,19 +8234,19 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
         $id('em-cy-no').onclick = function () { $id('em-y-cf').innerHTML = ''; };
         $id('em-cy-yes').onclick = function () {
           this.disabled = true;
-          api('em.sync', { op: 'clear', unlink: true }, 60000).then(function (r) { data = null; applySync(r); var f = $id('em-y-fold'); if (f) f.value = ''; draw(); toast('Semua lampiran dihapus dan folder dilepas', 'success'); }).catch(function (e) { toast(e.message, 'error', 7000); });
+          api('em.sync', { op: 'clear', unlink: true }, 60000).then(function (r) { data = null; unused = null; applySync(r); var f = $id('em-y-fold'); if (f) f.value = ''; draw(); toast('Semua lampiran dihapus dan folder dilepas', 'success'); }).catch(function (e) { toast(e.message, 'error', 7000); });
         };
       };
     }
     $id('em-y-go').onclick = function () {
       var b = this, fo = $id('em-y-fold').value.trim(); if (!fo) return toast('Tempel link folder dulu', 'error');
       b.disabled = true; b.innerHTML = '<span class="pj-spin"></span> Menyinkronkan…';
-      api('em.sync', { folder: fo }, 300000).then(function (r) { data = r.items || []; applySync(r); onlyMiss = true; draw(); toast('Sinkron selesai: ' + data.filter(function (x) { return x.files.length; }).length + ' mitra ada lampiran', 'success'); })
+      api('em.sync', { folder: fo }, 300000).then(function (r) { data = r.items || []; unused = r.unused || null; applySync(r); view = 'has'; draw(); var nu = unused ? unused.length : 0; toast('Sinkron selesai: ' + data.filter(function (x) { return x.files.length; }).length + ' mitra ada lampiran' + (nu ? ', ' + nu + ' file tidak cocok dengan Info Perseroan' : ''), nu ? 'info' : 'success', nu ? 9000 : undefined); })
         .catch(function (e) { toast(e.message, 'error', 9000); $id('em-y-res').innerHTML = '<div class="vc-res"><span class="er">' + E(e.message) + '</span></div>'; })
         .then(function () { b.disabled = false; b.innerHTML = '<i class="fa-solid fa-rotate"></i> Sinkronkan'; });
     };
     draw();
-    if (S.sync) api('em.sync', { op: 'status' }, 60000).then(function (r) { data = r.items || []; draw(); }).catch(function (e) { $id('em-y-res').innerHTML = '<div class="vc-res"><span class="er">' + E(e.message) + '</span></div>'; });
+    if (S.sync) api('em.sync', { op: 'status' }, 60000).then(function (r) { data = r.items || []; unused = r.unused || null; draw(); }).catch(function (e) { $id('em-y-res').innerHTML = '<div class="vc-res"><span class="er">' + E(e.message) + '</span></div>'; });
   }
 
   /* ---------- kirim ---------- */
