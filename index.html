@@ -8675,10 +8675,10 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     var att = (c.att || []).map(function (f) { return { id: f.id, name: f.name, size: f.size, url: f.url }; });
     function drawCAtt() {
       var box = $id('dm-catt'), n = att.length;
-      box.innerHTML = '<b><i class="fa-solid fa-paperclip"></i> Lampiran <span class="em-mute">(' + S.att + ' file · berlaku untuk seluruh mitra · otomatis terpasang di setiap pengiriman)</span></b>' +
+      box.innerHTML = '<b><i class="fa-solid fa-paperclip"></i> Lampiran <span class="em-mute">(1–' + S.att + ' file · berlaku untuk seluruh mitra · otomatis terpasang di setiap pengiriman)</span></b>' +
         att.map(function (f, i) { return '<div class="dm-attrow"><span>' + (i + 1) + '.</span><a href="' + E(f.url) + '" target="_blank" rel="noopener">' + E(f.name) + '</a><span class="em-mute">(' + fmtSize(f.size) + ')</span><button type="button" class="pj-btn" data-crm="' + i + '"><i class="fa-solid fa-xmark"></i> Lepas</button></div>'; }).join('') +
         (n < S.att ? '<div class="dm-attrow"><input type="file" id="dm-cfile" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.zip,application/pdf,image/*"><button type="button" class="pj-btn" id="dm-cup"><i class="fa-solid fa-upload"></i> Unggah lampiran (' + n + '/' + S.att + ')</button><span class="em-mute">PDF, JPG, PNG, DOCX, XLSX, ZIP · maks 15 MB per file, total maks 20 MB</span></div>'
-          : '<div class="em-mute"><i class="fa-solid fa-circle-check" style="color:var(--pj-ok)"></i> ' + S.att + ' lampiran siap. Klik Simpan agar berlaku.</div>');
+          : '<div class="em-mute"><i class="fa-solid fa-circle-check" style="color:var(--pj-ok)"></i> ' + n + ' lampiran siap (maksimal). Klik Simpan agar berlaku.</div>');
       box.querySelectorAll('[data-crm]').forEach(function (x) { x.onclick = function () { att.splice(Number(x.dataset.crm), 1); st.dirty = true; drawCAtt(); }; });
       var up = $id('dm-cup'), fi = $id('dm-cfile');
       if (up && fi) {
@@ -8781,7 +8781,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     }
     function names(a) { return a.slice(0, 4).map(function (x) { return E(x.nama); }).join(', ') + (a.length > 4 ? ', …' : ''); }
     function gate() {
-      var L = list(), n = L.ok.length, att = S.files.length >= S.att;
+      var L = list(), n = L.ok.length, att = S.files.length >= 1;
       var info = '<b>' + n + '</b> email akan dikirim';
       if (L.skip.sent.length) info += ' · <span class="em-bad">' + L.skip.sent.length + ' dilewati (sudah terkirim: ' + names(L.skip.sent) + ')</span>';
       if (L.skip.nomail.length) info += ' · <span class="em-bad">' + L.skip.nomail.length + ' dilewati (email tidak ditemukan: ' + names(L.skip.nomail) + ')</span>';
@@ -8792,7 +8792,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       if (cur && sx.querySelector('option[value="' + cur + '"]')) sx.value = cur;
       var go = $id('dm-go'); go.disabled = st.busy || !n || !att || !st.prevOk || st.unknown.length > 0;
       var why = st.busy ? '' : !n ? 'Tidak ada mitra yang bisa dikirim: semua yang dicentang dilewati (lihat keterangan merah di atas).'
-        : !att ? 'Lampiran baru ' + S.files.length + ' dari ' + S.att + ' file. Unggah di kotak Lampiran (atau simpan di Pengaturan).'
+        : !att ? 'Belum ada lampiran. Unggah minimal 1 file (maks ' + S.att + ') di kotak Lampiran, atau simpan di Pengaturan.'
         : st.unknown.length ? 'Ada placeholder tidak dikenal: ' + st.unknown.join(', ') + '.'
         : !st.prevOk ? (st.pvErr ? 'Pratinjau gagal: ' + st.pvErr + ' — klik Pratinjau untuk mencoba lagi.' : 'Menunggu pratinjau selesai…') : '';
       go.title = why; var w = $id('dm-why'); if (w) { w.textContent = why; w.className = st.pvErr || !n || !att || st.unknown.length ? 'em-bad' : 'em-mute'; }
@@ -8801,10 +8801,10 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     /* lampiran (diunggah, sama untuk semua mitra) */
     function drawAtt() {
       var b = $id('dm-attbox'), n = S.files.length;
-      b.innerHTML = '<b><i class="fa-solid fa-paperclip"></i> Lampiran <span class="em-mute">(wajib ' + S.att + ' file · sama untuk semua mitra' + (((S.cfg || {}).att || []).length ? ' · dari Pengaturan' : ' · atur sekali di Pengaturan') + ')</span></b>' +
+      b.innerHTML = '<b><i class="fa-solid fa-paperclip"></i> Lampiran <span class="em-mute">(1–' + S.att + ' file · sama untuk semua mitra' + (((S.cfg || {}).att || []).length ? ' · dari Pengaturan' : ' · atur sekali di Pengaturan') + ')</span></b>' +
         S.files.map(function (f, i) { return '<div class="dm-attrow"><span>' + (i + 1) + '.</span><a href="' + E(f.url) + '" target="_blank" rel="noopener">' + E(f.name) + '</a><span class="em-mute">(' + fmtSize(f.size) + ')</span><button type="button" class="pj-btn" data-rm="' + i + '"><i class="fa-solid fa-xmark"></i> Lepas</button></div>'; }).join('') +
         (n < S.att ? '<div class="dm-attrow"><input type="file" id="dm-file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.zip,application/pdf,image/*"><button type="button" class="pj-btn" id="dm-up"><i class="fa-solid fa-upload"></i> Unggah lampiran (' + n + '/' + S.att + ')</button><span class="em-mute">PDF, JPG, PNG, DOCX, XLSX, ZIP · maks 15 MB per file, total maks 20 MB</span></div>'
-          : '<div class="em-mute"><i class="fa-solid fa-circle-check" style="color:var(--pj-ok)"></i> ' + S.att + ' lampiran terpasang. Dikirim sebagai file tanpa link ke setiap mitra.</div>');
+          : '<div class="em-mute"><i class="fa-solid fa-circle-check" style="color:var(--pj-ok)"></i> ' + n + ' lampiran terpasang (maksimal). Dikirim sebagai file tanpa link ke setiap mitra.</div>');
       b.querySelectorAll('[data-rm]').forEach(function (x) { x.onclick = function () { S.files.splice(Number(x.dataset.rm), 1); drawAtt(); later(); }; });
       var up = $id('dm-up'), fi = $id('dm-file');
       if (up && fi) {
