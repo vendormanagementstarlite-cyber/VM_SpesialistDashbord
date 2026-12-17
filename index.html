@@ -8541,19 +8541,19 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   var URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
   window.dmBackendUrl = function () {
     var u = ''; try { u = localStorage.getItem('dm_url') || ''; } catch (e) { }
-    if (!URL_RE.test(u)) { var er = new Error('URL Apps Script Daily Monit belum diisi'); er.dmUrl = true; throw er; }
-    return u;
+    return URL_RE.test(u) ? u : BACKEND.URL;   // kosong = project utama (DailyMonit.gs di project yang sama); terisi = project Apps Script terpisah
   };
   function urlBox(msg) {
     var cur = ''; try { cur = localStorage.getItem('dm_url') || ''; } catch (e) { }
     $id('dm-tbody').innerHTML = '<tr><td colspan="6"><div class="pj-load" style="display:block;text-align:left">' +
       (msg ? '<p style="color:var(--pj-bad);margin:0 0 8px"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(msg) + '</p>' : '') +
-      '<p style="margin:0 0 6px"><b>URL Apps Script Daily Monit</b> (project terpisah, hasil Deploy → Web app, berakhiran <code>/exec</code>)</p>' +
+      '<p style="margin:0 0 6px"><b>URL Apps Script Daily Monit</b> — kosongkan bila <code>DailyMonit.gs</code> dipasang di project utama (bawaan). Isi hanya bila memakai project Apps Script terpisah (Deploy → Web app, berakhiran <code>/exec</code>).</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" class="field" id="dm-url-in" style="flex:1 1 320px;min-width:0" placeholder="https://script.google.com/macros/s/…/exec" value="' + E(cur) + '">' +
       '<button type="button" class="pj-btn pj-btn-pri" id="dm-url-save">Simpan &amp; muat</button></div></div></td></tr>';
     var sv = $id('dm-url-save'), inp = $id('dm-url-in');
     if (sv) sv.onclick = function () {
       var v = String(inp.value || '').trim();
+      if (v === '') { try { localStorage.removeItem('dm_url'); } catch (e) { } toast('Memakai project utama', 'success'); S.loaded = false; load(true); return; }
       if (!URL_RE.test(v)) return toast('URL tidak valid. Harus berbentuk https://script.google.com/macros/s/…/exec', 'error');
       try { localStorage.setItem('dm_url', v); } catch (e) { return toast('Peramban menolak menyimpan URL', 'error'); }
       S.loaded = false; load(true);
@@ -8576,7 +8576,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       render();
       if (force) toast('Data Daily Monit diperbarui', 'success');
     }).catch(function (e) {
-      var msg = /tidak dikenal/.test(e.message || '') ? 'Backend Daily Monit belum versi terbaru. Pasang DailyMonit.gs terbaru di project Apps Script Daily Monit lalu buat versi deployment baru.' : e.message;
+      var msg = /tidak dikenal/.test(e.message || '') ? 'Backend Daily Monit belum terpasang. Pasang DailyMonit.gs + 1 baris di doPost Kode.gs lalu buat versi deployment baru.' : e.message;
       if (e && e.dmUrl) { urlBox(''); return; }
       if (!S.loaded) $id('dm-tbody').innerHTML = '<tr><td colspan="6"><div class="pj-load" style="color:var(--pj-bad)"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(msg) + '</div></td></tr>';
       toast('Gagal memuat Daily Monit: ' + msg, 'error', 8000);
