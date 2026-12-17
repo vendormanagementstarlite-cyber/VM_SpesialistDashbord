@@ -8929,5 +8929,107 @@ html.dark .mxfx,.dark .mxfx,[data-theme="dark"] .mxfx{--fx-bg:#0f1b2d;--fx-fg:#e
 .mx-tpl[open]{padding:10px 12px}
 @media(max-width:900px){.mx-grid{grid-template-columns:1fr!important}.mx-tpl textarea.field,.mx-sec textarea.field[data-cf="body"]{min-height:240px}}</style>
 
-</body>
+<script>/* v140: Tambah Data Take Over terisi otomatis dari Tracker All Starlite (+ No SPK dari All SPK, Donasi dari Tracker Permit New). Editan pengguna tidak ditimpa. */
+(function(){
+"use strict";
+var COLS={lama:"A",baru:"B",hppo:"H",region:"I",stasiun:"J",po:"L",hpakt:"AZ",pic:"BK"};
+var cache=null,at=0,loading=null,timer=0,seq=0;
+function txt(v){return String(v==null?"":v).replace(/\s+/g," ").trim()}
+function val(v){v=txt(v);return /^(-+|n\/a.*|#.*|0)$/i.test(v)?"":v}
+function norm(v){return txt(v).toUpperCase().replace(/\b(PT|CV)\b\.?/g,"").replace(/[^A-Z0-9]/g,"")}
+function load(){
+  if(cache&&Date.now()-at<6e5)return Promise.resolve(cache);
+  if(loading)return loading;
+  var keys=Object.keys(COLS);
+  loading=Promise.all(keys.map(function(k){return trkGetText(TRK.url+"&range="+encodeURIComponent(COLS[k]+":"+COLS[k])).then(trkParseCsv)})).then(function(r){
+    var col={};keys.forEach(function(k,i){col[k]=r[i]});
+    var m={};
+    for(var i=0;i<col.po.length;i++){
+      var po=txt(col.po[i]&&col.po[i][0]).toUpperCase();if(!/^PO\./.test(po))continue;
+      var o={};keys.forEach(function(k){o[k]=txt(col[k][i]&&col[k][i][0])});m[po]=o;
+    }
+    if(!Object.keys(m).length)throw new Error("data Tracker kosong");
+    cache=m;at=Date.now();return m;
+  }).finally(function(){loading=null});
+  return loading;
+}
+function company(name){
+  var n=norm(name);if(!n)return"";
+  var hit=(STATE.perseroan||[]).map(function(o){return o.raw||o}).filter(function(r){return norm(r[1])===n||norm(r[0])===n});
+  return hit.length===1&&txt(hit[0][1])?txt(hit[0][1]):txt(name);
+}
+function spkNo(po){
+  var list=(STATE.spk||[]).map(function(o){return o.raw||o}).filter(function(r){return txt(r[10]).toUpperCase()===po&&/take\s*over/i.test(r[4])&&txt(r[1])});
+  return list.length?txt(list[list.length-1][1]):"";
+}
+function values(po,t){
+  var lama=val(t.lama),baru=val(t.baru);
+  if(norm(lama)===norm(baru))baru="";          // Tracker belum mencatat mitra pengganti
+  return{2:val(t.stasiun),4:company(lama),5:company(baru),6:val(t.region),7:val(t.pic),16:spkNo(po),25:val(t.hppo),26:val(t.hpakt)};
+}
+function el(c){return document.querySelector('#rec-body [data-c="'+c+'"]:not([disabled])')}
+function setVal(e,v){
+  if(e.tagName==="SELECT"){
+    var o=Array.from(e.options).find(function(o){return o.value.toUpperCase()===v.toUpperCase()});
+    if(!o&&v){o=new Option(v,v);e.add(o)}
+    v=o?o.value:"";
+  }
+  e.value=v;e.dataset.auto=v;
+}
+function apply(map){
+  var n=0;
+  [2,4,5,6,7,16,25,26].forEach(function(c){
+    var e=el(c);if(!e)return;
+    var mine=e.value===""||(e.dataset.auto!==undefined&&e.value===e.dataset.auto);
+    if(!mine)return;                              // sudah diketik / diedit pengguna
+    var v=(map&&map[c])||"";setVal(e,v);if(v)n++;
+  });
+  return n;
+}
+function note(input,msg,bad){
+  var box=input.parentNode,p=document.getElementById("to-af-note");
+  if(!p){p=document.createElement("div");p.id="to-af-note";p.style.cssText="font-size:11px;font-weight:600;margin-top:4px";box.appendChild(p)}
+  p.style.color=bad?"#b45309":"#047857";p.textContent=msg;
+}
+function adding(){return typeof REC!=="undefined"&&REC.mode==="add"&&REC.sheet==="takeover"}
+function dnote(input,msg,bad){
+  var p=document.getElementById("to-dn-note");
+  if(!p){p=document.createElement("div");p.id="to-dn-note";p.style.cssText="font-size:11px;font-weight:600;margin-top:2px";input.parentNode.appendChild(p)}
+  p.style.color=bad?"#b45309":"#047857";p.textContent=msg;
+}
+function setDonasi(v){
+  var e=el(35);if(!e)return false;
+  if(!(e.value===""||(e.dataset.auto!==undefined&&e.value===e.dataset.auto)))return false;
+  setVal(e,v);return true;
+}
+function donasi(input,po,my){
+  dnote(input,"Mencari donasi di Tracker Permit…");
+  apiPost("dn.get",{po:po}).then(function(r){
+    if(my!==seq||!input.isConnected||!adding())return;
+    var v=r.total?String(r.total):"";
+    if(!setDonasi(v))dnote(input,"Donasi tidak diubah (sudah Anda isi).");
+    else dnote(input,v?"Donasi Rp"+r.total.toLocaleString("id-ID")+(r.rows>1?" (jumlah "+r.rows+" pengajuan)":"")+" dari Tracker Permit.":"Donasi PO ini kosong di Tracker Permit.",!v);
+    recDirty();
+  }).catch(function(e){if(my===seq&&input.isConnected){setDonasi("");dnote(input,"Donasi gagal dibaca ("+e.message+"). Isi manual.",true)}});
+}
+function run(input){
+  if(!adding()||!input.isConnected)return;
+  var po=txt(input.value).toUpperCase(),my=++seq;
+  if(!/^PO\.\d{4}\.\d{2}\.\d{4,}$/.test(po)){apply(null);setDonasi("");["to-af-note","to-dn-note"].forEach(function(id){var p=document.getElementById(id);if(p)p.textContent=""});recDirty();return}
+  note(input,"Mencari di Tracker All Starlite…");
+  setDonasi("");donasi(input,po,my);
+  load().then(function(m){
+    if(my!==seq||!input.isConnected||!adding())return;
+    var t=m[po];
+    if(!t){apply(null);note(input,"PO tidak ada di Tracker. Isi manual.",true)}
+    else{var n=apply(values(po,t));note(input,n+" kolom terisi otomatis dari Tracker. Silakan cek dan edit bila perlu.")}
+    recDirty();
+  }).catch(function(e){if(my===seq&&input.isConnected)note(input,"Tracker gagal dibaca ("+e.message+"). Isi manual.",true)});
+}
+document.addEventListener("input",function(ev){
+  var i=ev.target;if(!i||!i.matches||!i.matches('#rec-body [data-c="0"]')||!adding())return;
+  clearTimeout(timer);timer=setTimeout(function(){run(i)},600);
+},true);
+})();
+</script></body>
 </html>
