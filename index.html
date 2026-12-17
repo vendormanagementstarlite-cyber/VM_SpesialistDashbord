@@ -8576,7 +8576,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       render();
       if (force) toast('Data Daily Monit diperbarui', 'success');
     }).catch(function (e) {
-      var msg = /tidak dikenal/.test(e.message || '') ? 'Backend Daily Monit belum terpasang. Pasang DailyMonit.gs + 1 baris di doPost Kode.gs lalu buat versi deployment baru.' : e.message;
+      var raw = String((e && e.message) || ''), msg = /Aksi tidak dikenal/i.test(raw) ? raw + ' — baris dm.* di doPost Kode.gs belum aktif (cek posisi baris & buat versi deployment baru).' : raw;
       if (e && e.dmUrl) { urlBox(''); return; }
       if (!S.loaded) $id('dm-tbody').innerHTML = '<tr><td colspan="6"><div class="pj-load" style="color:var(--pj-bad)"><i class="fa-solid fa-triangle-exclamation"></i> ' + E(msg) + '</div></td></tr>';
       toast('Gagal memuat Daily Monit: ' + msg, 'error', 8000);
