@@ -8488,7 +8488,9 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       '.dm-pv{border:1px solid var(--pj-line);border-radius:10px;padding:10px 12px;font-size:12px;background:var(--pj-bg2);margin-top:8px}' +
       '.dm-pv dl{display:grid;grid-template-columns:70px minmax(0,1fr);gap:3px 8px;margin:0 0 8px}.dm-pv dt{color:var(--pj-mute);font-weight:700}.dm-pv dd{margin:0;overflow-wrap:anywhere}' +
       '.dm-pv pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 inherit;margin:0;max-height:230px;overflow:auto;border-top:1px dashed var(--pj-line);padding-top:8px}' +
-      '#view-dailymonit .em-t{min-width:820px}';
+      '#view-dailymonit .em-t{min-width:820px}' +
+      '.dark #dm-ov .em-scope{--pj-bg:#0f172a;--pj-bg2:#111c33;--pj-line:#1e293b;--pj-ink:#e2e8f0;--pj-mute:#94a3b8;--pj-acc:#22d3ee;--pj-acc2:#06b6d4;--pj-ok:#34d399;--pj-bad:#f87171}' +
+      '.dm-phl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:6px}.dm-phl button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--pj-line);background:var(--pj-bg2);border-radius:8px;padding:6px 9px;cursor:pointer;font-size:12px;color:inherit}.dm-phl button:hover{border-color:var(--pj-acc2)}.dm-phl b{font-family:ui-monospace,monospace;font-size:11.5px}.dm-phl span{color:var(--pj-mute);font-size:11px}';
     document.head.appendChild(st);
   }
 
@@ -8514,7 +8516,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     sec.id = 'view-dailymonit'; sec.className = 'tab-view space-y-5 hidden';
     sec.innerHTML =
       '<div class="glass-panel rounded-2xl p-4">' +
-      '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h2 style="font-size:16px;font-weight:800;margin:0">Daily Monit</h2><p class="em-mute" style="margin:2px 0 0">Blast akun Daily Monitoring dan undangan sosialisasi ke mitra. Data dari tab "Daily Monit"; penerima dari Info Perseroan; status kirim ditulis ke kolom M.</p></div><a id="dm-sheet" class="pj-btn" target="_blank" rel="noopener" href="#"><i class="fa-solid fa-table"></i> Buka sheet</a></div>' +
+      '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><h2 style="font-size:16px;font-weight:800;margin:0">Daily Monit</h2><p class="em-mute" style="margin:2px 0 0">Blast akun Daily Monitoring dan undangan sosialisasi ke mitra. Data dari tab "Daily Monit"; penerima dari Info Perseroan; status kirim ditulis ke kolom M.</p></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="pj-btn" id="dm-cfg"><i class="fa-solid fa-sliders"></i> Pengaturan</button><a id="dm-sheet" class="pj-btn" target="_blank" rel="noopener" href="#"><i class="fa-solid fa-table"></i> Buka sheet</a></div></div>' +
       '<div class="pj-ctl" style="margin-top:10px"><div class="pj-search" style="flex:1 1 220px"><input type="text" class="field w-full" id="dm-q" placeholder="Cari mitra, ID, email…"></div><span class="pj-badge" id="dm-badge">0 Mitra</span><button type="button" class="pj-btn" id="dm-url" title="URL Apps Script Daily Monit"><i class="fa-solid fa-gear"></i> URL Apps Script</button></div>' +
       '<div class="dm-mode" id="dm-mode"></div></div>' +
       '<div class="glass-panel rounded-2xl overflow-hidden"><div class="em-bulk" id="dm-bulk"></div>' +
@@ -8569,7 +8571,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     if (!S.loaded) $id('dm-tbody').innerHTML = '<tr><td colspan="6"><div class="pj-load"><span class="pj-spin"></span> Membaca sheet Daily Monit dan Info Perseroan…</div></td></tr>';
     api('dm.list', {}, 120000).then(function (r) {
       S.items = (r.items || []).map(function (it) { it.to = it.to || []; it.cc = it.cc || []; return it; });
-      S.cfg = r.cfg || {}; S.tokens = r.tokens || []; S.att = r.att || 3; S.quota = r.quota; S.sheetUrl = r.sheetUrl || ''; S.subjDefault = r.subjDefault || ''; S.isiDefault = r.isiDefault || '';
+      S.cfg = r.cfg || {}; S.tokens = (r.tokens || []).filter(function (t) { return ['NAMA_MITRA', 'EMAIL_AKUN', 'PASSWORD', 'LINK'].indexOf(t[0]) >= 0; }); /* hanya kolom B, D, E, F */ S.att = r.att || 3; S.quota = r.quota; S.sheetUrl = r.sheetUrl || ''; S.subjDefault = r.subjDefault || ''; S.isiDefault = r.isiDefault || '';
       S.loaded = true;
       var keep = {}; S.items.forEach(function (it) { if (S.sel[it.row]) keep[it.row] = 1; }); S.sel = keep;
       var a = $id('dm-sheet'); if (a && S.sheetUrl) a.href = S.sheetUrl;
@@ -8644,10 +8646,104 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var o = $id('dm-ov'); if (o && !o.dataset.busy) closeOv(); } });
   function hdr(t, sub) { return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h3 class="pj-title" style="font-size:16px;font-weight:800">' + t + '</h3>' + (sub ? '<p class="pj-sub" style="color:var(--pj-mute);font-size:12px;margin:2px 0 0">' + sub + '</p>' : '') + '</div><button class="pj-x" data-close aria-label="Tutup">×</button></div>'; }
 
+  /* ---------- pengaturan: subjek, isi, placeholder, Cc tetap ---------- */
+  function openCfg() {
+    if (!S.loaded) return toast('Tunggu data Daily Monit selesai dimuat', 'error');
+    var c = S.cfg || {}, st = { seq: 0, dirty: false, focus: 'dm-cisi' };
+    var ex = S.items.filter(function (it) { return it.hasPass; });
+    var ov = overlay(hdr('<i class="fa-solid fa-sliders"></i> Pengaturan email Daily Monit', 'Templat bawaan untuk semua pengiriman. Yang disimpan di sini otomatis terisi di dialog Kirim email (masih bisa diubah per pengiriman).') +
+      '<div class="dm-attbox" id="dm-catt"></div>' +
+      '<div class="pj-field">Placeholder <span class="em-mute">(klik untuk menyisipkan di posisi kursor pada Subjek atau Isi)</span>' +
+      '<div class="dm-phl" id="dm-cph">' + S.tokens.map(function (t) { return '<button type="button" data-ph="' + E(t[0]) + '"><b>{{' + E(t[0]) + '}}</b><span>' + E(t[1]) + '</span></button>'; }).join('') + '</div></div>' +
+      '<label class="pj-field">Subjek<input class="field" id="dm-csubj" value="' + E(c.subj || S.subjDefault) + '"></label>' +
+      '<label class="pj-field">Isi email<textarea class="pj-ta" id="dm-cisi" style="min-height:300px" rows="16">' + E(c.isi || S.isiDefault) + '</textarea></label>' +
+      '<p class="em-mute" style="margin:4px 0 0">Tautan: tulis <b>[teks](https://alamat)</b> atau langsung alamatnya.</p>' +
+      '<label class="pj-field">Cc tetap <span class="em-mute">(untuk semua email; kosong = Cc dari kolom L sheet, per baris)</span><input class="field" id="dm-ccc" value="' + E((c.cc || []).join(', ')) + '" placeholder="mis. project@perusahaan.id, lain@perusahaan.id"></label>' +
+      '<div class="pj-field">Contoh hasil untuk<div style="display:flex;gap:8px;flex-wrap:wrap"><select class="field" id="dm-cpvsel" style="flex:1 1 260px;min-width:0">' + ex.map(function (it) { return '<option value="' + it.row + '">' + E(it.nama) + '</option>'; }).join('') + '</select><button type="button" class="pj-btn" id="dm-cprev"><i class="fa-solid fa-eye"></i> Pratinjau</button></div><div id="dm-cpv"></div></div>' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;border-top:1px solid var(--pj-line);padding-top:12px">' +
+      '<button type="button" class="pj-btn" id="dm-cdef"><i class="fa-solid fa-rotate-left"></i> Kembalikan ke bawaan</button>' +
+      '<span style="display:flex;gap:8px"><button type="button" class="pj-btn" data-close>Tutup</button><button type="button" class="pj-btn pj-btn-pri" id="dm-csave"><i class="fa-solid fa-floppy-disk"></i> Simpan</button></span></div>', 820);
+    ['dm-csubj', 'dm-cisi'].forEach(function (i) { $id(i).addEventListener('focus', function () { st.focus = i; }); });
+    ov.querySelectorAll('#dm-cph [data-ph]').forEach(function (b) {
+      b.onmousedown = function (e) { e.preventDefault(); };
+      b.onclick = function () {
+        var ta = $id(st.focus), tx = '{{' + b.dataset.ph + '}}', s0 = ta.selectionStart == null ? ta.value.length : ta.selectionStart, e0 = ta.selectionEnd == null ? s0 : ta.selectionEnd;
+        ta.value = ta.value.slice(0, s0) + tx + ta.value.slice(e0); ta.focus(); ta.setSelectionRange(s0 + tx.length, s0 + tx.length); changed();
+      };
+    });
+    /* lampiran tetap: berlaku untuk semua mitra */
+    var att = (c.att || []).map(function (f) { return { id: f.id, name: f.name, size: f.size, url: f.url }; });
+    function drawCAtt() {
+      var box = $id('dm-catt'), n = att.length;
+      box.innerHTML = '<b><i class="fa-solid fa-paperclip"></i> Lampiran <span class="em-mute">(' + S.att + ' file · berlaku untuk seluruh mitra · otomatis terpasang di setiap pengiriman)</span></b>' +
+        att.map(function (f, i) { return '<div class="dm-attrow"><span>' + (i + 1) + '.</span><a href="' + E(f.url) + '" target="_blank" rel="noopener">' + E(f.name) + '</a><span class="em-mute">(' + fmtSize(f.size) + ')</span><button type="button" class="pj-btn" data-crm="' + i + '"><i class="fa-solid fa-xmark"></i> Lepas</button></div>'; }).join('') +
+        (n < S.att ? '<div class="dm-attrow"><input type="file" id="dm-cfile" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.zip,application/pdf,image/*"><button type="button" class="pj-btn" id="dm-cup"><i class="fa-solid fa-upload"></i> Unggah lampiran (' + n + '/' + S.att + ')</button><span class="em-mute">PDF, JPG, PNG, DOCX, XLSX, ZIP · maks 15 MB per file, total maks 20 MB</span></div>'
+          : '<div class="em-mute"><i class="fa-solid fa-circle-check" style="color:var(--pj-ok)"></i> ' + S.att + ' lampiran siap. Klik Simpan agar berlaku.</div>');
+      box.querySelectorAll('[data-crm]').forEach(function (x) { x.onclick = function () { att.splice(Number(x.dataset.crm), 1); st.dirty = true; drawCAtt(); }; });
+      var up = $id('dm-cup'), fi = $id('dm-cfile');
+      if (up && fi) {
+        up.onclick = function () { fi.click(); };
+        fi.onchange = async function () {
+          var fl = Array.prototype.slice.call(fi.files || []).slice(0, S.att - att.length); fi.value = '';
+          for (var i = 0; i < fl.length; i++) {
+            var k = fl[i];
+            if (k.size > 15 * 1048576) { toast(k.name + ': lebih dari 15 MB', 'error'); continue; }
+            up.disabled = true; up.innerHTML = '<span class="pj-spin"></span> Mengunggah ' + E(k.name) + '…';
+            try {
+              var b64 = await new Promise(function (res, rej) { var rd = new FileReader(); rd.onload = function () { res(String(rd.result || '')); }; rd.onerror = function () { rej(new Error('File tidak bisa dibaca')); }; rd.readAsDataURL(k); });
+              var r = await api('dm.upload', { name: k.name, b64: b64 }, 180000);
+              att.push({ id: r.id, name: r.name, size: r.size, url: r.url }); st.dirty = true;
+              toast('Terunggah: ' + r.name + ' — klik Simpan agar berlaku', 'success');
+            } catch (e) { toast(k.name + ': ' + (e.message || 'gagal diunggah'), 'error', 7000); }
+          }
+          drawCAtt();
+        };
+      }
+    }
+    drawCAtt();
+    var tmr = 0;
+    function changed() { st.dirty = true; clearTimeout(tmr); tmr = setTimeout(preview, 700); }
+    ['dm-csubj', 'dm-cisi', 'dm-ccc'].forEach(function (i) { $id(i).oninput = changed; });
+    function preview() {
+      var box = $id('dm-cpv'), row = Number($id('dm-cpvsel').value), it = ex.filter(function (x) { return x.row === row; })[0];
+      if (!it) { box.innerHTML = '<div class="em-mute" style="margin-top:6px">Belum ada mitra dengan password di sheet untuk contoh.</div>'; return; }
+      var my = ++st.seq; box.innerHTML = '<div class="pj-load" style="padding:12px"><span class="pj-spin"></span> Menyusun contoh…</div>';
+      api('dm.preview', { items: [{ row: it.row, nama: it.nama }], subj: $id('dm-csubj').value, isi: $id('dm-cisi').value, cc: $id('dm-ccc').value, ulang: true, pakaiAkun: true }, 120000).then(function (r) {
+        if (my !== st.seq) return;
+        var x = (r.results || [])[0] || {}, unk = r.unknown || [];
+        var warn = unk.length ? '<div class="vc-res"><span class="er">Placeholder tidak dikenal: ' + E(unk.join(', ')) + ' — perbaiki sebelum disimpan.</span></div>' : '';
+        if (!x.ok) { box.innerHTML = warn + '<div class="vc-res"><span class="er">' + E(it.nama) + ': ' + E(x.error || 'gagal') + '</span></div>'; return; }
+        box.innerHTML = warn + '<div class="dm-pv"><dl><dt>Kepada</dt><dd>' + E((x.to || []).join(', ') || '—') + '</dd><dt>Cc</dt><dd>' + E((x.cc || []).join(', ') || '—') + '</dd><dt>Subjek</dt><dd>' + E(x.subjek) + '</dd></dl><pre>' + E(x.isi) + '</pre></div>';
+      }).catch(function (e) { if (my !== st.seq) return; box.innerHTML = '<div class="vc-res"><span class="er">' + E(e.message) + '</span></div>'; });
+    }
+    $id('dm-cprev').onclick = preview; $id('dm-cpvsel').onchange = preview;
+    $id('dm-cdef').onclick = function () { $id('dm-csubj').value = S.subjDefault; $id('dm-cisi').value = S.isiDefault; changed(); toast('Subjek dan isi dikembalikan ke bawaan. Klik Simpan untuk menyimpan.', 'info'); };
+    $id('dm-csave').onclick = function () {
+      var b = this, subj = $id('dm-csubj').value.trim(), isi = $id('dm-cisi').value;
+      if (!subj || !isi.trim()) return toast('Subjek dan isi tidak boleh kosong', 'error');
+      var bad = $id('dm-ccc').value.split(/[,;\s]+/).filter(function (x) { return x && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); });
+      if (bad.length) return toast('Email Cc tidak valid: ' + bad.join(', '), 'error');
+      b.disabled = true; b.innerHTML = '<span class="pj-spin"></span> Menyimpan…';
+      var tot = att.reduce(function (x, f) { return x + (f.size || 0); }, 0);
+      if (tot > 20 * 1048576) { b.disabled = false; b.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan'; return toast('Total lampiran lebih dari 20 MB', 'error'); }
+      api('dm.cfg.save', { subj: subj, isi: isi, cc: $id('dm-ccc').value, att: att.map(function (f) { return f.id; }) }).then(function (r) {
+        S.cfg = r.cfg || { subj: subj, isi: isi, cc: [], att: att }; st.dirty = false;
+        att = (S.cfg.att || []).map(function (f) { return { id: f.id, name: f.name, size: f.size, url: f.url }; }); drawCAtt();
+        S.files = att.map(function (f) { return Object.assign({}, f); });
+        $id('dm-ccc').value = (S.cfg.cc || []).join(', ');
+        toast('Pengaturan Daily Monit disimpan', 'success');
+      }).catch(function (e) { toast('Gagal menyimpan: ' + e.message, 'error', 7000); })
+        .then(function () { b.disabled = false; b.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan'; });
+    };
+    preview();
+  }
+  document.addEventListener('click', function (ev) { var t = ev.target; if (t && t.closest && t.closest('#dm-cfg')) openCfg(); });
+
   /* ---------- kirim ---------- */
   function openSend(sel) {
     if (!sel.length) return toast('Centang mitra dulu', 'error');
     var c = S.cfg || {}, st = { prevOk: false, test: false, busy: false, unknown: [], seq: 0 };
+    if ((c.att || []).length) S.files = c.att.map(function (f) { return { id: f.id, name: f.name, size: f.size, url: f.url }; });   /* lampiran tetap dari Pengaturan */
     var ov = overlay(hdr('<i class="fa-solid fa-paper-plane"></i> Kirim akun &amp; undangan Daily Monit', 'Data per mitra dari sheet Daily Monit. Penerima dari Info Perseroan. Subjek dan isi bisa diubah; placeholder terisi otomatis.') +
       '<div class="dm-attbox" id="dm-attbox"></div>' +
       '<div class="pj-field">Placeholder <span class="em-mute">(klik untuk menyisipkan di posisi kursor)</span><div class="vc-ph" id="dm-ph">' + S.tokens.map(function (t) { return '<button type="button" data-ph="' + E(t[0]) + '" title="' + E(t[1]) + '">{{' + E(t[0]) + '}}</button>'; }).join('') + '</div></div>' +
@@ -8701,7 +8797,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     /* lampiran (diunggah, sama untuk semua mitra) */
     function drawAtt() {
       var b = $id('dm-attbox'), n = S.files.length;
-      b.innerHTML = '<b><i class="fa-solid fa-paperclip"></i> Lampiran <span class="em-mute">(wajib ' + S.att + ' file · sama untuk semua mitra · diunggah dari perangkat)</span></b>' +
+      b.innerHTML = '<b><i class="fa-solid fa-paperclip"></i> Lampiran <span class="em-mute">(wajib ' + S.att + ' file · sama untuk semua mitra' + (((S.cfg || {}).att || []).length ? ' · dari Pengaturan' : ' · atur sekali di Pengaturan') + ')</span></b>' +
         S.files.map(function (f, i) { return '<div class="dm-attrow"><span>' + (i + 1) + '.</span><a href="' + E(f.url) + '" target="_blank" rel="noopener">' + E(f.name) + '</a><span class="em-mute">(' + fmtSize(f.size) + ')</span><button type="button" class="pj-btn" data-rm="' + i + '"><i class="fa-solid fa-xmark"></i> Lepas</button></div>'; }).join('') +
         (n < S.att ? '<div class="dm-attrow"><input type="file" id="dm-file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.zip,application/pdf,image/*"><button type="button" class="pj-btn" id="dm-up"><i class="fa-solid fa-upload"></i> Unggah lampiran (' + n + '/' + S.att + ')</button><span class="em-mute">PDF, JPG, PNG, DOCX, XLSX, ZIP · maks 15 MB per file, total maks 20 MB</span></div>'
           : '<div class="em-mute"><i class="fa-solid fa-circle-check" style="color:var(--pj-ok)"></i> ' + S.att + ' lampiran terpasang. Dikirim sebagai file tanpa link ke setiap mitra.</div>');
