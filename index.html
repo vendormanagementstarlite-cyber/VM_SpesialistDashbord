@@ -9014,9 +9014,9 @@ function donasi(input,po,my){
   dnote(input,"Mencari donasi di Tracker Permit…");
   apiPost("dn.get",{po:po}).then(function(r){
     if(my!==seq||!input.isConnected||!adding())return;
-    var v=r.total?rupiah(Math.round(r.total)):"";
+    var v=r.total?rupiah(Math.round(r.total)):"-";
     if(!setDonasi(v))dnote(input,"Donasi tidak diubah (sudah Anda isi).");
-    else dnote(input,v?"Donasi "+v+(r.rows>1?" (jumlah "+r.rows+" pengajuan)":"")+" dari Tracker Permit.":"Donasi PO ini kosong di Tracker Permit.",!v);
+    else dnote(input,r.total?"Donasi "+v+(r.rows>1?" (jumlah "+r.rows+" pengajuan)":"")+" dari Tracker Permit.":"Donasi PO ini kosong di Tracker Permit, diisi \"-\".",!r.total);
     recDirty();
   }).catch(function(e){if(my===seq&&input.isConnected){setDonasi("");dnote(input,"Donasi gagal dibaca ("+e.message+"). Isi manual.",true)}});
 }
