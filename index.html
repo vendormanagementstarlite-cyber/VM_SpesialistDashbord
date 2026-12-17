@@ -8761,7 +8761,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       '<div style="margin-top:12px;border-top:1px solid var(--pj-line);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="field" id="dm-testto" style="flex:1 1 220px" placeholder="Email Anda untuk uji" value="' + E(testGet()) + '"><button class="pj-btn" id="dm-test"><i class="fa-solid fa-flask"></i> Kirim uji ke saya</button></div>' +
       '<div class="em-mute" style="margin-top:4px">Uji dikirim hanya ke email Anda: satu contoh email lengkap dengan lampiran, tanpa tulis status dan tanpa Cc.</div>' +
       '<div id="dm-cf"></div><div id="dm-out"></div>' +
-      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="pj-btn" data-close>Tutup</button><button class="pj-btn pri" id="dm-go" disabled><i class="fa-solid fa-paper-plane"></i> Kirim sekarang</button></div>', 860);
+      '<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap"><span id="dm-why" class="em-bad" style="flex:1 1 240px;font-size:12px"></span><button class="pj-btn" data-close>Tutup</button><button class="pj-btn pri" id="dm-go" disabled><i class="fa-solid fa-paper-plane"></i> Kirim sekarang</button></div>', 860);
 
     function item(it) { return { row: it.row, nama: it.nama }; }
     function val(i) { return $id(i).value; }
@@ -8791,7 +8791,11 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       sx.innerHTML = (L.ok.length ? L.ok : sel).slice(0, 200).map(function (it) { return '<option value="' + it.row + '">' + E(it.nama) + '</option>'; }).join('');
       if (cur && sx.querySelector('option[value="' + cur + '"]')) sx.value = cur;
       var go = $id('dm-go'); go.disabled = st.busy || !n || !att || !st.prevOk || st.unknown.length > 0;
-      go.title = !att ? 'Pasang ' + S.att + ' lampiran dulu' : !st.prevOk ? 'Klik Pratinjau dulu' : '';
+      var why = st.busy ? '' : !n ? 'Tidak ada mitra yang bisa dikirim: semua yang dicentang dilewati (lihat keterangan merah di atas).'
+        : !att ? 'Lampiran baru ' + S.files.length + ' dari ' + S.att + ' file. Unggah di kotak Lampiran (atau simpan di Pengaturan).'
+        : st.unknown.length ? 'Ada placeholder tidak dikenal: ' + st.unknown.join(', ') + '.'
+        : !st.prevOk ? (st.pvErr ? 'Pratinjau gagal: ' + st.pvErr + ' — klik Pratinjau untuk mencoba lagi.' : 'Menunggu pratinjau selesai…') : '';
+      go.title = why; var w = $id('dm-why'); if (w) { w.textContent = why; w.className = st.pvErr || !n || !att || st.unknown.length ? 'em-bad' : 'em-mute'; }
       return L;
     }
     /* lampiran (diunggah, sama untuk semua mitra) */
@@ -8842,6 +8846,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       var my = ++st.seq; box.innerHTML = '<div class="pj-load" style="padding:12px"><span class="pj-spin"></span> Menyusun pratinjau…</div>';
       api('dm.preview', Object.assign({ items: [item(it)] }, opts()), 120000).then(function (r) {
         if (my !== st.seq) return;
+        st.pvErr = '';
         st.unknown = r.unknown || [];
         var x = (r.results || [])[0] || {};
         if (st.unknown.length) { box.innerHTML = '<div class="vc-res"><span class="er">Placeholder tidak dikenal: ' + E(st.unknown.join(', ')) + '</span></div>'; st.prevOk = false; gate(); return; }
@@ -8849,7 +8854,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
         st.prevOk = true;
         box.innerHTML = '<div class="dm-pv"><dl><dt>Kepada</dt><dd>' + E((x.to || []).join(', ')) + '</dd><dt>Cc</dt><dd>' + E((x.cc || []).join(', ') || '—') + '</dd><dt>Subjek</dt><dd>' + E(x.subjek) + '</dd><dt>Lampiran</dt><dd>' + ((x.files || []).length ? E(x.files.map(function (f) { return f.name; }).join(', ')) : '<span class="em-bad">belum ada</span>') + '</dd></dl><pre>' + E(x.isi) + '</pre></div>' + (x.warn ? '<div class="em-mute" style="margin-top:4px">' + E(x.warn) + '</div>' : '');
         gate();
-      }).catch(function (e) { if (my !== st.seq) return; box.innerHTML = '<div class="vc-res"><span class="er">' + E(e.message) + '</span></div>'; st.prevOk = false; gate(); });
+      }).catch(function (e) { if (my !== st.seq) return; st.pvErr = e.message || 'gagal'; box.innerHTML = '<div class="vc-res"><span class="er">' + E(e.message) + '</span></div>'; st.prevOk = false; gate(); });
     }
     $id('dm-prev').onclick = preview;
     $id('dm-test').onclick = function () {
