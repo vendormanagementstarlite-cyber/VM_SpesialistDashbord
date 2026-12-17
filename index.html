@@ -8654,11 +8654,11 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       '<label class="pj-field">Subjek<input class="field" id="dm-subj" value="' + E(c.subj || S.subjDefault) + '"></label>' +
       '<label class="pj-field">Isi email<textarea class="pj-ta" id="dm-isi" style="min-height:300px" rows="16">' + E(c.isi || S.isiDefault) + '</textarea></label>' +
       '<p class="em-mute" style="margin:4px 0 0">Tautan: tulis <b>[teks](https://alamat)</b> atau langsung alamatnya. Link Google Meet belum ada di templat: tambahkan di isi bila perlu.</p>' +
-      '<label class="pj-field">Cc <span class="em-mute">(kosongkan = pakai kolom Cc Email di sheet, per baris)</span><input class="field" id="dm-cc" placeholder="mis. project@perusahaan.id, lain@perusahaan.id"></label>' +
+      '<label class="pj-field">Cc <span class="em-mute">(sama untuk semua email; kosong = kolom Cc Email di sheet, per baris)</span><input class="field" id="dm-cc" value="' + E((c.cc || []).join(', ')) + '" placeholder="mis. project@perusahaan.id, lain@perusahaan.id"></label>' +
       '<label class="dm-opt"><input type="checkbox" id="dm-wb" checked> <span>Tulis status ke kolom M (Status Send) setelah terkirim</span></label>' +
       '<label class="dm-opt"><input type="checkbox" id="dm-ulang"> <span>Kirim ulang juga yang sudah terkirim</span></label>' +
       '<label class="dm-opt"><input type="checkbox" id="dm-akun"> <span>Bila email Info Perseroan tidak ada, kirim ke email akun (kolom D)</span></label>' +
-      '<label class="dm-opt"><input type="checkbox" id="dm-save"> <span>Simpan subjek dan isi ini sebagai templat bawaan</span></label>' +
+      '<label class="dm-opt"><input type="checkbox" id="dm-save"> <span>Simpan subjek, isi, dan Cc ini sebagai templat bawaan</span></label>' +
       '<div id="dm-info" class="em-mute" style="margin-top:6px"></div>' +
       '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><label class="pj-field" style="flex:1 1 220px;margin:0">Lihat contoh untuk<select class="field" id="dm-pvsel"></select></label><button class="pj-btn" id="dm-prev" style="margin-top:18px"><i class="fa-solid fa-eye"></i> Pratinjau</button></div>' +
       '<div id="dm-pv"></div>' +
@@ -8776,7 +8776,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     async function doSend(listOk) {
       var go = $id('dm-go'), out = $id('dm-out'), o = opts();
       st.busy = true; go.disabled = true; $id('dm-test').disabled = true; $id('dm-prev').disabled = true; ov.dataset.busy = '1';
-      if ($id('dm-save').checked) { try { var cs = await api('dm.cfg.save', { subj: o.subj, isi: o.isi }); S.cfg = cs.cfg; } catch (e) { toast('Templat gagal disimpan: ' + e.message, 'error'); } }
+      if ($id('dm-save').checked) { try { var cs = await api('dm.cfg.save', { subj: o.subj, isi: o.isi, cc: o.cc }); S.cfg = cs.cfg; } catch (e) { toast('Templat gagal disimpan: ' + e.message, 'error'); } }
       out.innerHTML = '<div class="dm-prog"><i id="dm-bar"></i></div><div id="dm-sum" class="em-mute"></div><div class="dm-res" id="dm-res"></div>';
       var resBox = $id('dm-res'), rowsEl = {};
       listOk.forEach(function (it) { var d = document.createElement('div'); d.className = 'dm-rr'; d.innerHTML = '<span class="ic"><i class="fa-regular fa-clock"></i></span><span><b>' + E(it.nama) + '</b> <span class="em-mute">menunggu</span></span>'; resBox.appendChild(d); rowsEl[it.row] = d; });
