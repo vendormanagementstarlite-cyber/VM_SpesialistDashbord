@@ -6930,7 +6930,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       er.hidden = true; b.disabled = true; ov.dataset.busy = '1';
       api('pj.add', d, 60000).then(function (r) {
         ov.dataset.busy = ''; closeOv();
-        S.items.push({ row: r.row, v: r.v, emails: r.emails || [] }); fillAll(); render();
+        S.items.push({ row: r.row, v: r.v, emails: r.emails || [], pic: r.pic || '' }); fillAll(); render();
         var bd = $id('sidebar-perjanjian-badge'); if (bd) bd.textContent = S.items.length;
         toast('Mitra ditambahkan: ' + d.nama, 'success');
       }).catch(function (e) { ov.dataset.busy = ''; b.disabled = false; er.textContent = e.message; er.hidden = false; });
