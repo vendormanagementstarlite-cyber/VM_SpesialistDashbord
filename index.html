@@ -8457,14 +8457,15 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var toast = function (m, t, d) { try { showToast(m, t || 'info', d); } catch (e) { } };
   var api = function (a, b, t) { return apiPost(a, b || {}, t); };
-  var S = { items: [], cfg: null, tokens: [], att: 3, loaded: false, loading: false, sel: {}, quota: null, page: 1, per: 50, f: { q: '', mode: 'all' }, files: [], sheetUrl: '', subjDefault: '', isiDefault: '' };
+  var S = { items: [], cfg: null, tokens: [], att: 3, loaded: false, loading: false, sel: {}, quota: null, page: 1, per: 100000, f: { q: '', mode: 'all' }, files: [], sheetUrl: '', subjDefault: '', isiDefault: '' };
 
   function isMain() { try { return !!currentUser && (currentUser.role === 'owner' || !!(currentUser.perms || {}).email); } catch (e) { return false; } }
   function testKey() { try { return 'dm_testto_' + (currentUser.username || currentUser.id || ''); } catch (e) { return 'dm_testto_'; } }
   function testGet() { try { return localStorage.getItem(testKey()) || ''; } catch (e) { return ''; } }
   function testSet(v) { try { localStorage.setItem(testKey(), v); } catch (e) { } }
   function fmtSize(b) { b = Number(b) || 0; return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b ? Math.max(1, Math.round(b / 1024)) + ' KB' : ''; }
-  function sent(it) { return /^terkirim/i.test(it.send || ''); }
+  function sent(it) { return /^(terkirim|\u2713)/i.test(it.send || ''); }
+  function failed(it) { return /^\u2717/.test(it.send || ''); }
 
   /* ---------- gaya: salinan aturan #view-email supaya tampilan sama ---------- */
   function mountCss() {
@@ -8615,12 +8616,12 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       return '<tr><td class="ck"><input type="checkbox" data-ck="' + it.row + '"' + (S.sel[it.row] ? ' checked' : '') + '></td>' +
         '<td class="em-nm"><b>' + E(it.nama) + '</b><small>' + E(it.id) + (it.hasPass ? '' : ' · <span class="em-bad">password kosong</span>') + '</small></td>' +
         '<td>' + mail + '</td><td>' + E(it.akun) + '</td><td>' + E(it.status || '—') + '</td>' +
-        '<td>' + (sent(it) ? '<span class="em-st a">' + E(it.send) + '</span>' : '<span class="em-mute">Belum</span>') + '</td></tr>';
+        '<td>' + (sent(it) ? '<span class="em-st a" title="Terkirim">' + E(it.send) + '</span>' : failed(it) ? '<span class="em-bad" title="Gagal terkirim" style="font-weight:700">' + E(it.send) + '</span>' : '<span class="em-mute">Belum</span>') + '</td></tr>';
     }).join('') : '<tr><td colspan="6"><div class="pj-load">Tidak ada mitra yang cocok.</div></td></tr>';
     Array.prototype.forEach.call($id('dm-tbody').querySelectorAll('[data-ck]'), function (c) { c.onchange = function () { if (c.checked) S.sel[c.dataset.ck] = 1; else delete S.sel[c.dataset.ck]; render(); }; });
     $id('dm-all').checked = rows.length > 0 && rows.every(function (it) { return S.sel[it.row]; });
-    $id('dm-count').textContent = f.length ? ((S.page - 1) * S.per + 1) + '–' + Math.min(S.page * S.per, f.length) + ' dari ' + f.length : '0 mitra';
-    $id('dm-pager').innerHTML = pages > 1 ? '<button class="pj-btn" id="dm-pp"' + (S.page <= 1 ? ' disabled' : '') + '>‹</button><span class="em-mute" style="align-self:center">' + S.page + ' / ' + pages + '</span><button class="pj-btn" id="dm-pn"' + (S.page >= pages ? ' disabled' : '') + '>›</button>' : '';
+    $id('dm-count').textContent = f.length + ' mitra' + (f.length !== S.items.length ? ' dari ' + S.items.length : '');
+    $id('dm-pager').innerHTML = '';
     if ($id('dm-pp')) { $id('dm-pp').onclick = function () { S.page--; render(); }; $id('dm-pn').onclick = function () { S.page++; render(); }; }
     var n = selList().length;
     $id('dm-bulk').innerHTML = '<b>' + n + '</b> dipilih' +
@@ -8892,7 +8893,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
           var x = rs.filter(function (y) { return Number(y.row) === Number(it.row); })[0] || { ok: false, error: 'Tidak ada hasil dari server' };
           var d = rowsEl[it.row]; done++;
           if (x.ok) { okN++; d.className = 'dm-rr ok'; d.innerHTML = '<span class="ic"><i class="fa-solid fa-circle-check"></i></span><span><b>' + E(it.nama) + '</b> terkirim ke ' + E((x.to || []).join(', ')) + (x.send ? ' <span class="em-mute">· ' + E(x.send) + '</span>' : '') + (x.warn ? '<div class="em-bad">' + E(x.warn) + '</div>' : '') + '</span>'; delete S.sel[it.row]; if (x.send) it.send = x.send; else if (o.writeBack === false) { /* status tidak ditulis ke sheet */ } }
-          else { bad++; d.className = 'dm-rr er'; d.innerHTML = '<span class="ic"><i class="fa-solid fa-circle-xmark"></i></span><span><b>' + E(it.nama) + '</b> gagal' + (x.stage ? ' <span class="em-mute">(tahap: ' + E(x.stage) + ')</span>' : '') + ': ' + E(x.error) + '</span>'; }
+          else { if (x.send) it.send = x.send; bad++; d.className = 'dm-rr er'; d.innerHTML = '<span class="ic"><i class="fa-solid fa-circle-xmark"></i></span><span><b>' + E(it.nama) + '</b> gagal' + (x.stage ? ' <span class="em-mute">(tahap: ' + E(x.stage) + ')</span>' : '') + ': ' + E(x.error) + '</span>'; }
         });
         $id('dm-bar').style.width = Math.round(done / listOk.length * 100) + '%';
         $id('dm-sum').textContent = done + ' / ' + listOk.length + ' · ' + okN + ' terkirim' + (bad ? ' · ' + bad + ' gagal' : '');
