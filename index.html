@@ -6414,7 +6414,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
   var KINDX = { sla_draft: 'Pengingat draft (ke mitra)', sla_sign: 'Pengingat TTD (ke mitra)', sla_admin: 'Pengingat overdue (ke Admin)' };
   var KIND = { data: 'Permintaan data', draft: 'Kirim draft ke mitra', admin: 'Serah ke admin', sign: 'Kirim untuk tanda tangan', custom: 'Email bebas' };
   var ROOT_FOLDER = 'https://drive.google.com/drive/folders/1vJu2toTDvc6-ReOtxPgd-RP_ckBUw6dp';
-  var S = { items: [], cfg: null, loaded: false, loading: false, sel: {}, f: { q: '', jenis: '', st: '', sd: '', kel: '', link: '', pic: '', quick: '' }, sort: { k: 'nm', d: 1 }, quota: null, headers: [], page: 1, per: 50 };
+  var S = { items: [], cfg: null, loaded: false, loading: false, sel: {}, f: { q: '', jenis: '', st: '', sd: '', kel: '', link: '', pic: '', quick: '' }, sort: { k: 'nm', d: 1 }, quota: null, headers: [], page: 1, per: 100000 };
 
   function isMain() { try { return !!currentUser && currentUser.role === 'owner' && /hasanudin/i.test(String(currentUser.username || '') + ' ' + String(currentUser.name || '')); } catch (e) { return false; } }
   function val(it, c) { return String(it.v[c - 1] == null ? '' : it.v[c - 1]).trim(); }
@@ -6630,7 +6630,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     vis.slice((S.page - 1) * S.per, S.page * S.per).forEach(function (it) {
       var id = val(it, C.NOID), k = kel(it), sd = val(it, C.ST_DATA);
       h += '<tr class="r" data-id="' + E(id) + '"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" data-sel="' + E(id) + '"' + (S.sel[id] ? ' checked' : '') + '></td>' +
-        '<td><div class="pj-name pj-l1" title="' + E(val(it, C.NAMA)) + '">' + E(val(it, C.NAMA)) + '</div><div class="pj-l2" title="' + E(val(it, C.DIREKSI)) + '">' + E(val(it, C.DIREKSI)) + '</div></td>' +
+        '<td><div class="pj-name pj-l1" title="' + E(val(it, C.NAMA)) + '">' + E(val(it, C.NAMA)) + '</div><div class="pj-l2" title="' + E(val(it, C.DIREKSI)) + '">' + E(val(it, C.DIREKSI)) + '</div>' + (it.pic ? '<div class="pj-l2" title="PIC: ' + E(it.pic) + '"><b style="color:var(--pj-ink);font-weight:700">PIC</b> ' + E(it.pic) + '</div>' : '') + '</td>' +
         '<td>' + two(val(it, C.KONTAK), val(it, C.EMAIL)) + '</td>' +
         '<td>' + two(val(it, C.GUDANG), val(it, C.KOTA)) + '</td>' +
         '<td><div class="pj-srow">' + JK.map(function (j) { var d = JN[j], st = val(it, d.st), cl = COLOR[st] || (st ? ['#e0f2fe', '#075985'] : ['rgba(148,163,184,.18)', '#64748b']), lk = val(it, d.atc), kind = linkKind(lk), lab = { SPK_MS: 'SPK', PKS_MS: 'PKS', PKS_PJ: 'PJ' }[j], tip = d.label + ': ' + (st || 'Belum dibuat') + (kind ? ' (klik untuk buka dokumen)' : ''); return kind ? '<a class="pj-dp" href="' + E(lk) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</a>' : '<span class="pj-dp" style="background:' + cl[0] + ';color:' + cl[1] + '" title="' + E(tip) + '">' + lab + '</span>'; }).join('') + '</div>' + waitTags(it) + '</td>' +
@@ -6640,7 +6640,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     $id('pj-badge').textContent = (filterActive() ? tot + ' dari ' + S.items.length : tot) + ' Baris';
     $id('pj-freset').hidden = !filterActive(); fillAll(); renderOvBar();
     try { sessionStorage.setItem('pj_f', JSON.stringify(S.f)); } catch (e) { }
-    $id('pj-pager').innerHTML = pages > 1 ? '<button class="pj-btn" id="pj-pg-p"' + (S.page <= 1 ? ' disabled' : '') + '>‹</button><span>Hal ' + S.page + ' / ' + pages + '</span><button class="pj-btn" id="pj-pg-n"' + (S.page >= pages ? ' disabled' : '') + '>›</button>' : '';
+    $id('pj-pager').innerHTML = '';
     if ($id('pj-pg-p')) { $id('pj-pg-p').onclick = function () { S.page--; render(); }; $id('pj-pg-n').onclick = function () { S.page++; render(); }; }
     $id('pj-tbody').innerHTML = h || '<tr><td colspan="40"><div class="pj-load">Tidak ada mitra yang cocok dengan filter.</div></td></tr>';
     $id('pj-tbody').querySelectorAll('[data-edit]').forEach(function (b) { b.onclick = function () { openDetail(b.getAttribute('data-edit')); }; });
@@ -6648,7 +6648,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
     $id('pj-tbody').querySelectorAll('[data-sel]').forEach(function (cb) { cb.onchange = function () { var id = cb.getAttribute('data-sel'); if (cb.checked) S.sel[id] = 1; else delete S.sel[id]; renderBulk(); }; });
     var n = Object.keys(S.sel).length;
     $id('pj-all').checked = vis.length > 0 && vis.every(function (it) { return S.sel[val(it, C.NOID)]; });
-    $id('pj-count').textContent = (S.page - 1) * S.per + Math.min(vis.length ? 1 : 0, 1) + '–' + Math.min(S.page * S.per, vis.length) + ' dari ' + vis.length + ' mitra' + (S.quota != null ? ' · sisa kuota email hari ini: ' + S.quota : '') + (S.at ? ' · dimuat ' + new Date(S.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '');
+    $id('pj-count').textContent = vis.length + ' mitra' + (vis.length !== S.items.length ? ' dari ' + S.items.length : '') + (S.quota != null ? ' · sisa kuota email hari ini: ' + S.quota : '') + (S.at ? ' · dimuat ' + new Date(S.at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '');
     renderBulk(n);
   }
   function renderKpis() {
