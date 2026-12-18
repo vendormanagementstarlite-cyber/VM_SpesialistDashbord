@@ -9387,8 +9387,8 @@ html.dark .mxfx,.dark .mxfx,[data-theme="dark"] .mxfx{--fx-bg:#0f1b2d;--fx-fg:#e
    Hanya untuk data BARU; semua isian tetap bisa diedit. Nilai yang diketik sendiri tidak pernah ditimpa. Indeks kolom = indeks form (legacy). */
 (function(){
 "use strict";
-var MAP={bap:1,stasiun:2,region:6,hp_po:25,hp_act:26,dp:31,bast:32,retensi:33,nom_hc:34,donasi:35};
-var LBL={bap:"No BAP",stasiun:"Stasiun",region:"Region",hp_po:"HP PO",hp_act:"HP Actual",dp:"DP",bast:"BAST",retensi:"Retensi",nom_hc:"Nominal HC",donasi:"Donasi"};
+var MAP={bap:1,stasiun:2,region:6,mitra_lama:4,pic:7,hp_po:25,hp_act:26,dp:31,bast:32,retensi:33,nom_hc:34,donasi:35};
+var LBL={bap:"No BAP",stasiun:"Stasiun",region:"Region",mitra_lama:"Mitra Lama",pic:"PIC",hp_po:"HP PO",hp_act:"HP Actual",dp:"DP",bast:"BAST",retensi:"Retensi",nom_hc:"Nominal HC",donasi:"Donasi"};
 var seq=0,timer=0,lastPo="",busy=false;
 function $b(){return document.getElementById("rec-body")}
 function inp(c){var b=$b();return b?b.querySelector('[data-c="'+c+'"]'):null}
@@ -9431,7 +9431,7 @@ async function lookup(){
     if(my!==seq||normPo((inp(0)||{}).value)!==po)return;           // jawaban basi (PO sudah berubah)
     var f=fill(res),src=res.src||{},chips=[];
     function chip(t,s){chips.push("<span class='tkaf-chip'>"+esc(t)+": "+esc(s)+"</span>")}
-    chip("Tracker All",src.all||"-");chip("Tracker New",src.trk||"-");chip("Permit",src.permit||"-");
+    chip("Tracker All",src.all||"-");chip("Tracker New",src.trk||"-");chip("Permit",src.permit||"-");if(src.pic)chip("PIC",src.pic);
     var bap=res.bap||{};
     var msg="<b>"+f.done.length+" kolom terisi otomatis</b> untuk "+esc(po)+". "+chips.join("");
     if(bap.no)msg+="<div>No BAP: <b>"+esc(bap.no)+"</b> — "+(bap.mode==="ada"?"PO sudah tercatat di Master Data Letter (baris terakhir dipakai).":"nomor baru berurutan, dicatat ke Master Data Letter saat disimpan.")+"</div>";
@@ -9459,6 +9459,24 @@ function init(tries){
   // isian manual pengguna menghapus tanda "otomatis" supaya tidak ditimpa pencarian berikutnya
   var b=$b();if(b&&!b.dataset.tkafUser){b.dataset.tkafUser="1";b.addEventListener("input",function(e){var t=e.target;if(t&&t.dataset&&e.isTrusted){delete t.dataset.tkauto;t.classList.remove("tkaf-auto")}},true)}
 }
+
+/* v148: Simpan cepat (antrean) + lampiran. Dengan antrean, baris baru belum ada di sheet saat lampiran dikirim
+   (nomor baris sementara 900001…) → lampiran gagal "Data di spreadsheet sudah berubah". Bila ada lampiran yang
+   disiapkan, simpanan itu dikirim langsung ke spreadsheet (antrean dilewati hanya untuk simpanan ini). */
+function wrapSave(name){
+  var f=window[name];if(typeof f!=="function"||f.__tkafQ)return;
+  var g=async function(){
+    var hasAtt=false;try{hasAtt=!!(REC&&REC.att&&Object.keys(REC.att).length)}catch(e){}
+    var q=null;try{q=QQ}catch(e){}
+    if(!hasAtt||!q)return f.apply(this,arguments);
+    var prev=q.bypass;q.bypass=true;
+    try{return await f.apply(this,arguments)}finally{q.bypass=prev}};
+  g.__tkafQ=1;window[name]=g;
+  try{if(name==="saveRecAdd")saveRecAdd=g;else if(name==="saveRecEdit")saveRecEdit=g}catch(e){}
+}
+function wrapAll(){wrapSave("saveRecAdd");wrapSave("saveRecEdit")}
+wrapAll();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",wrapAll);
 if(typeof openRecAdd==="function"){
   var orig=openRecAdd;
   window.openRecAdd=openRecAdd=async function(b){
