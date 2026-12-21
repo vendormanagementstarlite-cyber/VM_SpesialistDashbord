@@ -7933,7 +7933,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var toast = function (m, t, d) { try { showToast(m, t || 'info', d); } catch (e) { } };
   var api = function (a, b, t) { return apiPost(a, b || {}, t); };
-  var S = { items: [], cfg: null, tags: [], tabs: [], trkErr: '', tokens: [], sync: null, att: null, loaded: false, loading: false, sel: {}, quota: null, page: 1, per: 100000,
+  var S = { items: [], cfg: null, tags: [], tabs: [], trkErr: '', tokens: [], sync: null, att: null, loaded: false, loading: false, sel: {}, quota: null, page: 1, per: 100000, onlyFail: false,
     f: { q: '', st: {}, trk: {}, jenis: {}, tag: {}, mail: {}, att: {}, mode: 'and' } };
   var GROUPS = [['st', 'Status'], ['trk', 'Tracker'], ['jenis', 'Jenis'], ['tag', 'Label'], ['mail', 'Email'], ['att', 'Lampiran']];
   var FOPEN = false;
@@ -7984,7 +7984,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
             '<div class="pj-ctl" style="margin-top:0"><div class="pj-search" style="flex:1 1 220px"><input type="text" class="field w-full" id="em-q" placeholder="Cari mitra, nama singkat, email…"></div>' +
       '<div class="em-ff"><button type="button" class="pj-btn" id="em-fbtn" aria-haspopup="true" aria-expanded="false"></button><div class="em-fp" id="em-fp" hidden></div></div>' +
       '<span class="pj-badge" id="em-badge">0 Mitra</span></div>' +
-      '<div id="em-filters"></div></div>' +
+      '<div id="em-filters"></div><div id="em-failbar"></div></div>' +
       '<div class="glass-panel rounded-2xl overflow-hidden"><div class="em-bulk" id="em-bulk"></div>' +
       '<div class="em-wrap"><table class="em-t"><thead><tr><th class="ck"><input type="checkbox" id="em-all" title="Pilih semua mitra yang tampil"></th><th>Mitra</th><th>Jenis</th><th>Status</th><th>Tracker</th><th>Label</th><th>Lampiran</th><th>Email (Info Perseroan)</th></tr></thead><tbody id="em-tbody"><tr><td colspan="8"><div class="pj-load"><span class="pj-spin"></span> Memuat…</div></td></tr></tbody></table></div>' +
       '<div class="pj-pager"><span id="em-count"></span><span id="em-pager" style="display:flex;gap:6px"></span></div></div>';
@@ -8063,7 +8063,42 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     var res = ag.map(function (g) { return vals(it, g[0]).some(function (v) { return S.f[g[0]][v]; }); });   // dalam satu kelompok: salah satu
     return res.every(Boolean);   // antar kelompok: semua harus cocok
   }
-  function visible() { return S.items.filter(matches); }
+  /* ---------- catatan mitra gagal kirim (disimpan di browser ini) ---------- */
+  var FKEY = 'em_failed_v1';
+  var FSEED = ['PT SIMBIKA TEKNOLOGI SOLUSI', 'CV SINAR MODERN', 'PT SRINARENDRA SEJAHTERA ABADI', 'PT STAR HOME INDONESIA', 'PT STEP POINT INDONESIA', 'PT TANGGUH KAPITAL INFRASARANA', 'PT TELKOM AKSES', 'PT TIGA NOVA SENTOSA', 'PT TRANS ARTHA TEKNOLOGI NUSANTARA', 'PT TRI AKSES NUSANTARA', 'PT TRIJAYA MAJU TOTALINDO', 'CV TRIZA PRATAMA', 'PT TUJUH SINAR ABADI', 'TUMINO', 'PT ULTRA MANDIRI TEKNOLOGI', 'PT VINMORZA JAYA NUSANTARA', 'PT WAN WAN DIDIK', 'PT WIDIA KARYA ERA MANDIRI UTAMA', 'CV WIJAYA PRIMA TELEINDO', 'PT ZONA OPTIC NUSANTARA', 'PT. KRESA UTAMA MANDIRI', 'PT. CIPTA OPTIMAL SOLUSI', 'PT. CIPTAJAYA SEJAHTERA ABADI', 'PT JARING SOLUSI PERSADA', 'PT FIBERHOME TECHNOLOGIES INDONESIA', 'CV BERKAH INTER GENERATION', 'PT HAYOOKERJA ABHINAYA INDONESIA', 'PT ERAJAYA MAKMUR PERKASA', 'CV VANTARA KARYA JAYA', 'PT LIM CIPTA UTAMA', 'PT PANCA BASWARA SAKTI', 'PT MAHAGUNA KARYA MANDIRI', 'PT RIZQI KARYA BERSAMA', 'PT BERKAH SERIKAT MANDIRI', 'PT DUKODU DIGITAL SOLUTION', 'PT CYBER NETWORK SOLUSINDO', 'PT MEDIA ARTOPALA NUSANTARA', 'PT DATAKOM STRATA TIGA', 'PT SARANA GUNA MANDIRI', 'PT PUTRA MALIK SEJAHTERA', 'PT RAFA TEKNOLOGI SOLUSI', 'PT NARA VERTEX SOLUTIONS', 'PT. Abudisa Perkasa Indonesia', 'PT LENTERA DIGITAL NUSANTARA', 'PT LENTERA ABADI SOLUSINET'];
+  function fKey(n) { return String(n || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function fLoad() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(FKEY) || 'null'); } catch (e) { }
+    if (!o) {   // sekali saja: catat 45 mitra yang gagal pada 21 Des 2026 (kuota harian habis)
+      var seeded = ''; try { seeded = localStorage.getItem(FKEY + '_seed') || ''; } catch (e) { }
+      o = { at: seeded ? '' : '2026-12-21T09:00:00.000Z', m: {} };
+      if (!seeded) { FSEED.forEach(function (n) { o.m[fKey(n)] = { n: n, e: 'kuota email harian habis (21 Des 2026)' }; }); try { localStorage.setItem(FKEY + '_seed', '1'); localStorage.setItem(FKEY, JSON.stringify(o)); } catch (e) { } }
+    }
+    if (!o.m) o.m = {};
+    return o;
+  }
+  function fSave(o) { try { localStorage.setItem(FKEY, JSON.stringify(o)); } catch (e) { } }
+  function fMap() { return fLoad().m; }
+  function visible() { var fm = S.onlyFail ? fMap() : null; return S.items.filter(function (it) { return matches(it) && (!fm || fm[fKey(it.nama)]); }); }
+  function drawFail() {
+    var b = $id('em-failbar'); if (!b) return;
+    var F = fLoad(), ks = Object.keys(F.m);
+    if (!ks.length) { b.innerHTML = ''; S.onlyFail = false; return; }
+    var when = ''; try { when = F.at ? new Date(F.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''; } catch (e) { }
+    var inList = S.items.filter(function (it) { return F.m[fKey(it.nama)]; }).length;
+    b.innerHTML = '<div class="vc-confirm" style="margin-top:10px"><span><i class="fa-solid fa-triangle-exclamation" style="color:var(--pj-bad)"></i> <b>' + ks.length + ' mitra gagal terkirim</b>' + (when ? ' · ' + E(when) : '') + (S.loaded && inList < ks.length ? ' · ' + inList + ' ada di daftar ini' : '') + '</span><span style="flex:1"></span>' +
+      '<button class="pj-btn pri" id="em-fl-sel" title="Centang semua mitra yang gagal (yang punya email)">Pilih yang gagal</button>' +
+      '<button class="pj-btn" id="em-fl-only">' + (S.onlyFail ? 'Tampilkan semua' : 'Hanya yang gagal') + '</button>' +
+      '<button class="pj-btn" id="em-fl-clr" title="Hapus catatan ini (tidak menghapus apa pun di data mitra)">Hapus catatan</button></div>';
+    $id('em-fl-sel').onclick = function () { var n = 0, F2 = fMap(); S.items.forEach(function (it) { if (F2[fKey(it.nama)] && canSend(it)) { S.sel[it.row] = 1; n++; } }); render(); toast(n + ' mitra yang gagal dicentang' + (n < Object.keys(F2).length ? ' · ' + (Object.keys(F2).length - n) + ' tidak ada di daftar / tanpa email' : ''), n ? 'success' : 'error', 5000); };
+    $id('em-fl-only').onclick = function () { S.onlyFail = !S.onlyFail; S.page = 1; render(); };
+    $id('em-fl-clr').onclick = function () { fSave({ at: '', m: {} }); S.onlyFail = false; render(); toast('Catatan mitra gagal dihapus', 'success'); };
+  }
+  function fRecord(res, list) {
+    var F = fLoad(), byRow = {}; (list || []).forEach(function (it) { byRow[it.row] = it.nama; });
+    res.forEach(function (x) { var nm = x.mitra || byRow[x.row] || ''; if (!nm) return; var k = fKey(nm); if (x.ok) delete F.m[k]; else F.m[k] = { n: nm, e: String(x.error || '').slice(0, 140) }; });
+    F.at = new Date().toISOString(); fSave(F);
+  }
   function pageRows() { var v = visible(), a = (S.page - 1) * S.per; return v.slice(a, a + S.per); }
   function drawFilters() {
     var ag = activeGroups(), n = 0; ag.forEach(function (g) { n += Object.keys(S.f[g[0]]).length; });
@@ -8100,7 +8135,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
     if (!$id('em-tbody')) return;
     var v = visible(), pages = Math.max(1, Math.ceil(v.length / S.per));
     if (S.page > pages) S.page = pages;
-    drawFilters();
+    drawFilters(); drawFail();
     $id('em-badge').textContent = v.length + ' Mitra';
     var rows = pageRows();
     $id('em-tbody').innerHTML = rows.length ? rows.map(function (it) {
@@ -8361,12 +8396,15 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       var go = $id('em-s-go'), out = $id('em-s-out');
       st.busy = true; go.disabled = true; $id('em-s-test').disabled = true; ov.dataset.busy = '1';
       if ($id('em-s-save').checked) { try { var c = await api('em.cfg.save', { cfg: o }); S.cfg = c.cfg; } catch (e) { toast('Bawaan gagal disimpan: ' + e.message, 'error'); } }
-      var res = [], CH = 5;
+      var res = [], CH = 5, stopQ = false;
       for (var i = 0; i < list.length; i += CH) {
+        if (stopQ) { list.slice(i, i + CH).forEach(function (it) { res.push({ mitra: it.nama, row: it.row, ok: false, error: 'Belum dikirim: kuota email harian habis' }); }); continue; }
         out.innerHTML = '<div class="pj-load" style="padding:14px"><span class="pj-spin"></span> Mengirim ' + Math.min(i + CH, list.length) + ' / ' + list.length + '…</div>';
         try { var r = await api('em.send', Object.assign({ items: list.slice(i, i + CH).map(item) }, o), 300000); res = res.concat(r.results || []); if (r.quota != null) S.quota = r.quota; }
         catch (e) { list.slice(i, i + CH).forEach(function (it) { res.push({ mitra: it.nama, row: it.row, ok: false, error: e.message }); }); }
+        if (res.some(function (x) { return !x.ok && /too many times|premium email|kuota/i.test(String(x.error || '')); })) stopQ = true;   // kuota habis: sisanya tidak dicoba lagi
       }
+      try { fRecord(res, list); } catch (e) { }
       var ok = 0; res.forEach(function (x) { if (x.ok) { ok++; delete S.sel[x.row]; } });
       $id('em-st3').className = ok ? 'ok' : '';
       out.innerHTML = '<div class="vc-res" style="font-size:12px"><b>' + ok + ' terkirim</b>' + (st.extra && ok ? ' (dengan lampiran tambahan ' + E(st.extra.name) + ')' : '') + (res.length - ok ? ', <b class="er">' + (res.length - ok) + ' gagal</b>' : '') + (S.quota != null ? ' · sisa kuota hari ini ' + S.quota : '') +
