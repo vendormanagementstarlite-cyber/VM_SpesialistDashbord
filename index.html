@@ -5841,7 +5841,8 @@ function exportPerseroanCsv(){exportPerseroanXlsx()}const VS_SP={q:"",level:"",o
   var $i = function (id) { return document.getElementById(id); };
   var ls = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { } } };
 
-  // 1) Cari per kata utuh: "banjar" tidak ikut menampilkan "banjaran". Kata yang mengandung angka/simbol (PO, BAP, SPK) tetap cocok sebagian.
+  // 1) Cari dari awal kata: "banja" menampilkan banjar & banjaran. Bila kata yang diketik sudah kata lengkap yang ada di data ("banjar"),
+  //    hanya yang persis itu yang tampil ("banjaran" baru muncul bila diketik penuh). Kata yang mengandung angka/simbol (PO, BAP, SPK) tetap cocok sebagian.
   var reEsc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
   var wordTerms = function () {
     var q = String((VS_TO && VS_TO.q) || "").toLowerCase().trim();
@@ -5854,7 +5855,12 @@ function exportPerseroanCsv(){exportPerseroanXlsx()}const VS_SP={q:"",level:"",o
       try {
         var ts = wordTerms();
         if (ts.length && Array.isArray(VS_TO.filtered)) {
-          var res = ts.map(function (t) { return new RegExp("(^|[^a-z0-9À-ɏ])" + reEsc(t) + "(?=$|[^a-z0-9À-ɏ])"); });
+          var allRows = (typeof STATE !== "undefined" && STATE.takeover) || [];
+          var res = ts.map(function (t) {
+            var whole = new RegExp("(^|[^a-z0-9À-ɏ])" + reEsc(t) + "(?=$|[^a-z0-9À-ɏ])");
+            var exact = allRows.some(function (b) { return whole.test(String(b.q || "").toLowerCase()); });   // kata lengkap ada di data → persis saja
+            return exact ? whole : new RegExp("(^|[^a-z0-9À-ɏ])" + reEsc(t));                                     // belum lengkap → awalan kata
+          });
           var n0 = VS_TO.filtered.length;
           VS_TO.filtered = VS_TO.filtered.filter(function (b) { var q = String(b.q || "").toLowerCase(); return res.every(function (re) { return re.test(q); }); });
           if (VS_TO.filtered.length !== n0) {
@@ -5867,7 +5873,7 @@ function exportPerseroanCsv(){exportPerseroanXlsx()}const VS_SP={q:"",level:"",o
       return r;
     };
     var si = $i("takeover-search");
-    if (si) { si.placeholder = "Cari PO, BAP, Stasiun, Mitra, PIC, SPK (kata utuh)"; si.title = "Nama dicari per kata utuh: \"banjar\" tidak menampilkan \"banjaran\". No PO/BAP/SPK boleh sebagian."; }
+    if (si) { si.placeholder = "Cari PO, BAP, Stasiun, Mitra, PIC, SPK..."; si.title = "Nama dicari dari awal kata: \"banja\" menampilkan banjar dan banjaran; \"banjar\" (kata lengkap) hanya menampilkan banjar. No PO/BAP/SPK boleh sebagian."; }
   }
 
   // 2) Filter Tgl Rilis SPK bisa disembunyikan / dimunculkan
@@ -9388,8 +9394,8 @@ html.dark .mxfx,.dark .mxfx,[data-theme="dark"] .mxfx{--fx-bg:#0f1b2d;--fx-fg:#e
    Hanya untuk data BARU; semua isian tetap bisa diedit. Nilai yang diketik sendiri tidak pernah ditimpa. Indeks kolom = indeks form (legacy). */
 (function(){
 "use strict";
-var MAP={bap:1,stasiun:2,region:6,mitra_lama:4,pic:7,hp_po:25,hp_act:26,dp:31,bast:32,retensi:33,nom_hc:34,donasi:35};
-var LBL={bap:"No BAP",stasiun:"Stasiun",region:"Region",mitra_lama:"Mitra Lama",pic:"PIC",hp_po:"HP PO",hp_act:"HP Actual",dp:"DP",bast:"BAST",retensi:"Retensi",nom_hc:"Nominal HC",donasi:"Donasi"};
+var MAP={bap:1,stasiun:2,region:6,mitra_lama:4,mitra_pengganti:5,pic:7,hp_po:25,hp_act:26,dp:31,bast:32,retensi:33,nom_hc:34,donasi:35};
+var LBL={bap:"No BAP",stasiun:"Stasiun",region:"Region",mitra_lama:"Mitra Lama",mitra_pengganti:"Mitra Pengganti",pic:"PIC",hp_po:"HP PO",hp_act:"HP Actual",dp:"DP",bast:"BAST",retensi:"Retensi",nom_hc:"Nominal HC",donasi:"Donasi"};
 var seq=0,timer=0,lastPo="",busy=false;
 function $b(){return document.getElementById("rec-body")}
 function inp(c){var b=$b();return b?b.querySelector('[data-c="'+c+'"]'):null}
@@ -9405,11 +9411,15 @@ function setVal(el,v){
   if(el.tagName==="SELECT"){var ok=false;for(var i=0;i<el.options.length;i++){if(el.options[i].value.toUpperCase()===String(v).toUpperCase()){el.selectedIndex=i;ok=true;break}}if(!ok)return false}
   else el.value=v;
   el.dataset.tkauto="1";el.classList.add("tkaf-auto");
-  el.dispatchEvent(new Event("input",{bubbles:true}));return true}
+  el.dispatchEvent(new Event("input",{bubbles:true}));
+  if(el.dataset.co){try{coClose();coShowCard(el)}catch(e){}}      // kolom nama perusahaan: tutup daftar saran, tampilkan kartu Info Perseroan
+  try{pkClose()}catch(e){}                                       // kolom PIC: tutup daftar saran nama
+  return true}
 function fill(res){
   var done=[],kept=[];
   Object.keys(MAP).forEach(function(k){
     var v=res.values&&res.values[k];if(v==null||v==="")return;
+    if(k==="mitra_pengganti"){try{var cp=typeof coFind==="function"&&coFind(v);if(cp&&cp.nama)v=cp.nama}catch(e){}}   // nama resmi dari Info Perseroan bila ada (tracker sering tanpa "PT")
     var el=inp(MAP[k]);if(!el)return;
     var cur=String(el.value||"").trim();
     if(cur&&el.dataset.tkauto!=="1"){kept.push(LBL[k]);return}      // sudah diisi pengguna → jangan timpa
@@ -9484,6 +9494,65 @@ if(typeof openRecAdd==="function"){
     var r=await orig.apply(this,arguments);
     if(b==="takeover"){setTimeout(function(){init(20)},30)}
     return r}}
+})();
+</script>
+
+<script>
+/* ===== Take Over: nomor dokumen ikut terisi saat lampiran dipilih (M = No BA Cancel, N = No SPK) ===== */
+(function () {
+  "use strict";
+  if (typeof attStage !== "function") return;
+  var NOCOL = { 15: { lbl: "No BA Cancel", re: /\d{1,4}\s*\/\s*BA[-\s]?PO\s*\/\s*[IVX]+\s*\/\s*\d{4}/i }, 16: { lbl: "No SPK", re: /\d{1,5}\s*\/\s*PRJ\s*\/\s*[A-Z]+\s*\/\s*[IVX]+\s*\/\s*\d{4}/i } };
+  var isUrl = function (v) { return /^https?:/i.test(String(v || "").trim()); };
+  var txt = function (v) { v = String(v == null ? "" : v).trim(); return v && !isUrl(v) ? v : ""; };
+  var key = function (v) { return String(v == null ? "" : v).replace(/\s+/g, "").toUpperCase(); };
+  var doc = function (row, k) { try { return docUrl(row, k) || ""; } catch (e) { return ""; } };
+  // nomor dari data yang sudah ada: sama dengan link yang dipilih, atau (BA Cancel) PO Cancel milik PO yang sedang diisi
+  function resolveNo(col, k) {
+    var url = String(k.url || "").trim(), name = String(k.text || (k.file && k.file.name) || "");
+    var T = (typeof STATE !== "undefined" && STATE.takeover) || [], P = (typeof STATE !== "undefined" && STATE.pocancel) || [], A = (typeof STATE !== "undefined" && STATE.spk) || [];
+    var no = "";
+    if (col === 15) {
+      if (url) { var pc = P.find(function (b) { return b.link === url && txt(b.ba); }); if (pc) no = txt(pc.ba); }
+      if (!no && url) { var tk = T.find(function (b) { return doc(b, "BA_CANCEL") === url && txt((b.raw || [])[15]); }); if (tk) no = txt(tk.raw[15]); }
+      if (!no) {
+        var po = key(((document.querySelector('#rec-body [data-c="0"]') || {}).value) || "");
+        if (po) { var byPo = P.filter(function (b) { return key(b.po) === po && txt(b.ba); }); if (byPo.length) no = txt(byPo[byPo.length - 1].ba); }
+      }
+    } else if (col === 16) {
+      if (url) { var sp = A.find(function (b) { return b.link === url && txt(b.no_spk); }); if (sp) no = txt(sp.no_spk); }
+      if (!no && url) { var tk2 = T.find(function (b) { return doc(b, "SPK") === url && txt((b.raw || [])[16]); }); if (tk2) no = txt(tk2.raw[16]); }
+    }
+    if (!no) { var m = (name.match(NOCOL[col].re) || [])[0]; if (m) no = m.replace(/\s+/g, ""); }
+    return no;
+  }
+  function setNo(col, k) {
+    var cfg = NOCOL[col], el = document.querySelector('#rec-body [data-c="' + col + '"]'); if (!el) return;
+    REC.attNo = REC.attNo || {};
+    var box = document.getElementById("att-stage-" + col), st = box && box.querySelector(".att-stage");
+    var old = box && box.querySelector(".att-no"); if (old) old.remove();
+    if (!k) {                                                    // lampiran dibatalkan → kembalikan isian semula bila belum diubah pengguna
+      var p = REC.attNo[col]; if (p && p.el === el && el.value === p.auto) { el.value = p.prev; el.dispatchEvent(new Event("input", { bubbles: true })); }
+      delete REC.attNo[col]; return;
+    }
+    if (k.mode === "remove") return;
+    var no = resolveNo(col, k), msg = "";
+    if (no) {
+      var prev = REC.attNo[col] && REC.attNo[col].el === el ? REC.attNo[col].prev : el.value;
+      el.value = no; el.dispatchEvent(new Event("input", { bubbles: true }));
+      REC.attNo[col] = { prev: prev, auto: no, el: el };
+      msg = '<i class="fa-solid fa-hashtag text-emerald-600"></i> ' + cfg.lbl + ' terisi otomatis: <b></b>';
+    } else if (!String(el.value || "").trim()) {
+      msg = '<i class="fa-solid fa-circle-info text-amber-600"></i> ' + cfg.lbl + ' belum ketemu di data — isi manual di kolom di atas.';
+    }
+    if (msg && st) { var d = document.createElement("div"); d.className = "att-no mt-1.5 text-[11px]"; d.innerHTML = msg; var b = d.querySelector("b"); if (b) b.textContent = no; st.appendChild(d); }
+  }
+  var orig = attStage;
+  window.attStage = attStage = function (col, k) {
+    var r = orig.apply(this, arguments);
+    try { if (typeof REC !== "undefined" && REC.sheet === "takeover" && NOCOL[col]) setNo(col, k); } catch (e) { console.warn("no dokumen otomatis", e); }
+    return r;
+  };
 })();
 </script>
 </body>
