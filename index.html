@@ -7933,7 +7933,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
   var E = function (v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var toast = function (m, t, d) { try { showToast(m, t || 'info', d); } catch (e) { } };
   var api = function (a, b, t) { return apiPost(a, b || {}, t); };
-  var S = { items: [], cfg: null, tags: [], tabs: [], trkErr: '', tokens: [], sync: null, att: null, loaded: false, loading: false, sel: {}, quota: null, page: 1, per: 50,
+  var S = { items: [], cfg: null, tags: [], tabs: [], trkErr: '', tokens: [], sync: null, att: null, loaded: false, loading: false, sel: {}, quota: null, page: 1, per: 100000,
     f: { q: '', st: {}, trk: {}, jenis: {}, tag: {}, mail: {}, att: {}, mode: 'and' } };
   var GROUPS = [['st', 'Status'], ['trk', 'Tracker'], ['jenis', 'Jenis'], ['tag', 'Label'], ['mail', 'Email'], ['att', 'Lampiran']];
   var FOPEN = false;
@@ -7986,7 +7986,7 @@ window.renderTakeoverDetail=renderTakeoverDetail=function(b){var r=W.apply(this,
       '<span class="pj-badge" id="em-badge">0 Mitra</span></div>' +
       '<div id="em-filters"></div></div>' +
       '<div class="glass-panel rounded-2xl overflow-hidden"><div class="em-bulk" id="em-bulk"></div>' +
-      '<div class="em-wrap"><table class="em-t"><thead><tr><th class="ck"><input type="checkbox" id="em-all" title="Pilih semua di halaman ini"></th><th>Mitra</th><th>Jenis</th><th>Status</th><th>Tracker</th><th>Label</th><th>Lampiran</th><th>Email (Info Perseroan)</th></tr></thead><tbody id="em-tbody"><tr><td colspan="8"><div class="pj-load"><span class="pj-spin"></span> Memuat…</div></td></tr></tbody></table></div>' +
+      '<div class="em-wrap"><table class="em-t"><thead><tr><th class="ck"><input type="checkbox" id="em-all" title="Pilih semua mitra yang tampil"></th><th>Mitra</th><th>Jenis</th><th>Status</th><th>Tracker</th><th>Label</th><th>Lampiran</th><th>Email (Info Perseroan)</th></tr></thead><tbody id="em-tbody"><tr><td colspan="8"><div class="pj-load"><span class="pj-spin"></span> Memuat…</div></td></tr></tbody></table></div>' +
       '<div class="pj-pager"><span id="em-count"></span><span id="em-pager" style="display:flex;gap:6px"></span></div></div>';
     ref.parentNode.insertBefore(sec, ref.nextSibling);
     mountTop(); syncTop();
