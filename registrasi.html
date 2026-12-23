@@ -219,9 +219,10 @@ var SKEY = "reg_state_" + (REV || (LENG ? "L" + LENG : DRAFT));
 var st = store.get(SKEY) || { step: 0, data: {}, files: {}, seen: {} };
 st.files = st.files || {}; st.data = st.data || {}; st.seen = st.seen || {};
 var V = { notes: {}, errs: {}, busy: false, pending: 0, sig: null, sigDirty: false, revNote: "", sigMode: "upload" };
+V.errs = st.serr || {};
 var $ = function (id) { return document.getElementById(id); };
 var esc = function (v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-var save = function () { st.files = st.files || {}; store.set(SKEY, { step: st.step, data: st.data, seen: st.seen, files: pruneFiles() }); };
+var save = function () { st.files = st.files || {}; store.set(SKEY, { step: st.step, data: st.data, seen: st.seen, files: pruneFiles(), serr: st.serr, tolak: st.tolak }); };
 function pruneFiles() { var o = {}; Object.keys(st.files).forEach(function (k) { o[k] = (st.files[k] || []).filter(function (x) { return x.id; }).map(function (x) { return { id: x.id, name: x.name, size: x.size, hash: x.hash }; }); }); return o; }
 function toast(m, ms) { var t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, ms || 3200); }
 async function api(action, body, tries) {
@@ -285,18 +286,18 @@ function visible(f) { if (!f.showIf) return true; if (f.showIf[0] === "_kuasa") 
 function check(f) {
   if (!visible(f)) return "";
   var v = st.data[f.key], fl = (st.files[f.key] || []);
-  if (f.type === "file") { if (fl.some(function (x) { return x.state === "up"; })) return ""; var okf = fl.filter(function (x) { return x.id; }); if (f.req && !okf.length) return "Wajib diunggah."; return okf.length > (f.max || 5) ? "Maksimal " + (f.max || 5) + " file." : ""; }
+  if (f.type === "file") { if (fl.some(function (x) { return x.err; })) return "Ada file gagal diunggah. Hapus lalu unggah ulang."; if (fl.some(function (x) { return x.state === "up"; })) return ""; var okf = fl.filter(function (x) { return x.id; }); if (f.req && !okf.length) return "Wajib diunggah."; return okf.length > (f.max || 5) ? "Maksimal " + (f.max || 5) + " file." : ""; }
   if (f.type === "refs") return refsErr(f);
   if (f.type === "check") return f.req && v !== true ? "Wajib dicentang." : "";
   if (f.type === "radio") return f.req && f.options.indexOf(String(v || "")) < 0 ? "Pilih salah satu." : "";
   if (f.req && !norm(v)) return "Wajib diisi.";
   return f.rule ? rule(f.rule, v) : "";
 }
-function stepErrors(i) { var e = {}; S[i].fields.forEach(function (f) { var m = V.errs[f.key] && st.seen.__server ? V.errs[f.key] : check(f); if (m) e[f.key] = m; }); if (i === S.length - 1 && !sigOk()) e._ttd = V.sigMsg || "Tanda tangan belum dibuat."; return e; }
+function stepErrors(i) { var e = {}; S[i].fields.forEach(function (f) { var m = V.errs[f.key] && st.seen.__server ? V.errs[f.key] : check(f); if (m) e[f.key] = m; }); if (i === S.length - 1 && (!sigOk() || V.errs._ttd)) e._ttd = V.errs._ttd || V.sigMsg || "Tanda tangan belum dibuat."; return e; }
 
 // ---------- tampilan ----------
 function railHtml() {
-  return S.map(function (s, i) { var done = st.seen["s" + i] && !Object.keys(stepErrors(i)).length, bad = st.seen["s" + i] && !done && i !== st.step;
+  return S.map(function (s, i) { var wait = s.fields.some(function (f) { return visible(f) && (st.files[f.key] || []).some(function (x) { return x.state === "up"; }); }), errs = Object.keys(stepErrors(i)).length || (st.tolak && i === S.length - 1), done = st.seen["s" + i] && !errs && !wait, bad = st.seen["s" + i] && errs && i !== st.step;
     return '<button type="button" data-go="' + i + '" class="' + (i === st.step ? "on" : done ? "done" : bad ? "err" : "") + '"' + (i === st.step ? ' aria-current="step"' : "") + "><i>" + (done && i !== st.step ? "✓" : i + 1) + "</i>" + esc(s.title) + "</button>"; }).join("");
 }
 var IC_UP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b5cad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
@@ -391,7 +392,7 @@ function bindStep() {
     d.addEventListener("drop", function (e) { e.preventDefault(); d.classList.remove("over"); addFiles(k, e.dataTransfer.files); });
     inp.addEventListener("change", function () { addFiles(k, inp.files); inp.value = ""; });
   });
-  m.addEventListener("click", function (e) { var b = e.target.closest("[data-rm]"); if (!b) return; var p = b.dataset.rm.split(":"); (st.files[p[0]] || []).splice(+p[1], 1); st.seen[p[0]] = 1; save(); refreshFiles(p[0]); });
+  m.addEventListener("click", function (e) { var b = e.target.closest("[data-rm]"); if (!b) return; var p = b.dataset.rm.split(":"); (st.files[p[0]] || []).splice(+p[1], 1); delete V.errs[p[0]]; st.seen[p[0]] = 1; save(); refreshFiles(p[0]); });
 }
 function toggleKuasa() {
   var f = F.surat_kuasa, box = $("f_surat_kuasa"), need = visible(f); if (!!box === need || f.sec !== st.step) return;
@@ -529,6 +530,7 @@ async function submit() {
   for (var i = 0; i < S.length; i++) { st.seen["s" + i] = 1; S[i].fields.forEach(function (f) { st.seen[f.key] = 1; }); if (Object.keys(stepErrors(i)).length) { toast("Masih ada isian yang perlu diperbaiki di langkah " + (i + 1) + "."); go(i); setTimeout(function () { paintErrors(true); }, 50); return; } }
   if (V.pending) { toast("Tunggu lampiran selesai terunggah."); return; }
   if (!(await review())) return;
+  st.tolak = false;
   V.busy = true; bar(); var anim = sending();
   var data = {}; Object.keys(F).forEach(function (k) { var f = F[k]; if (f.type !== "file" && visible(f)) data[k] = f.type === "check" ? st.data[k] === true : norm(st.data[k]); });
   var files = {}; Object.keys(st.files).forEach(function (k) { if (F[k] && visible(F[k])) files[k] = (st.files[k] || []).filter(function (x) { return x.id; }).map(function (x) { return { id: x.id, name: x.name }; }); });
@@ -536,10 +538,11 @@ async function submit() {
     var r = await api(LENG ? "reg.pub.complete" : "reg.pub.submit", { t: LENG, d: DRAFT, data: data, files: files, sign: { img: V.sig.img }, hp: $("hpf").value, ua: navigator.userAgent }, 1);
     if (!r.ok) {
       anim.close();
-      V.errs = r.errors || {}; st.seen.__server = 1; var keys = Object.keys(V.errs);
+      V.errs = st.serr = r.errors || {}; st.seen.__server = 1; var keys = Object.keys(V.errs);
       if (V.errs._form) { toast(V.errs._form, 6000); V.busy = false; bar(); return; }
+      st.tolak = keys.some(function (k) { return !F[k] && k !== "_ttd"; }); save();
       var k0 = keys.find(function (k) { return F[k]; }), sec = k0 ? F[k0].sec : S.length - 1;
-      toast(keys.length + " isian perlu diperbaiki: " + (V.errs[k0] || V.errs._ttd || ""), 6500); V.busy = false; go(sec); setTimeout(function () { paintErrors(true); var el = k0 && $("f_" + k0); el && el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60); return;
+      toast(keys.length + " isian perlu diperbaiki: " + (V.errs[k0] || V.errs._ttd || (keys[0] + " - " + V.errs[keys[0]])), 6500); V.busy = false; go(sec); setTimeout(function () { paintErrors(true); var el = k0 && $("f_" + k0); el && el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60); return;
     }
     store.del(SKEY); if (LENG) store.del("reg_dl_" + LENG); else store.del("reg_draft");
     await anim.finish(); done(r);
