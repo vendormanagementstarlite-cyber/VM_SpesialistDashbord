@@ -151,6 +151,8 @@ var S = [
   { key: "perusahaan", title: "Data Perusahaan", lead: "Data resmi perusahaan sesuai akta dan NPWP.", fields: [
     { key: "nama_perusahaan", label: "Nama perusahaan", type: "text", req: 1, rule: "company", ph: "PT Maju Jaya Abadi" },
     { key: "nama_singkat", label: "Nama singkat", type: "text", req: 1, rule: "short", ph: "MAJU JAYA", hint: "Nama yang biasa dipakai, tanpa PT/CV" },
+    { key: "pernah_mitra", label: "Pernah menjadi mitra Starlite dengan nama lain?", type: "radio", req: 1, options: ["Tidak", "Ya"], full: 1 },
+    { key: "nama_sebelumnya", label: "Nama mitra Starlite sebelumnya", type: "text", req: 1, rule: "text", showIf: ["pernah_mitra", "Ya"], full: 1, ph: "PT Nama Lama Abadi", hint: "Nama perusahaan saat masih menjadi mitra Starlite" },
     { key: "npwp", label: "NPWP perusahaan", type: "text", req: 1, rule: "npwp", ph: "01.234.567.8-901.000", im: "numeric" },
     { key: "email", label: "Email perusahaan", type: "email", req: 1, rule: "email", ph: "admin@perusahaan.co.id" },
     { key: "alamat_perusahaan", label: "Alamat perusahaan", type: "textarea", req: 1, rule: "address", full: 1, ph: "Jalan, nomor, kelurahan, kecamatan, kota/kabupaten" },
