@@ -9593,5 +9593,91 @@ if(typeof openRecAdd==="function"){
   };
 })();
 </script>
+<style id="sg-mail-css">
+.sgr-mail{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.14);color:#047857;width:max-content;max-width:100%;margin-top:4px;line-height:1.5}
+.sgr-mail.part{background:rgba(245,158,11,.16);color:#b45309}
+.dark .sgr-mail{color:#6ee7b7}.dark .sgr-mail.part{color:#fcd34d}
+</style>
+<script id="sg-mail-mark">
+/* v156: tanda "Terkirim" pada dokumen SP di Signing yang sudah di-email lewat aplikasi (sumber: Riwayat Email). */
+(function () {
+  if (typeof sgRender !== 'function' || typeof sgRow !== 'function') return;
+  var M = { log: null, at: 0, busy: false, only: false };
+  var may = function () { return !!currentUser && (currentUser.role === 'owner' || (typeof can === 'function' && can('mail'))); };
+  var norm = function (s) { return String(s || '').replace(/\.pdf$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+  var fid = function (u) { var m = String(u || '').match(/\/d\/([\w-]{20,})/) || String(u || '').match(/[?&]id=([\w-]{20,})/); return m ? m[1] : ''; };
+  var spNo = function (s) { var m = String(s || '').toUpperCase().replace(/[_\s\-]+/g, '/').replace(/\/+/g, '/').match(/\d{1,4}\/SP\/IJE\/[IVX]+\/\d{4}/); return m ? m[0] : ''; };
+  var isSp = function (s) { return /(^|[^A-Z])SP[\s_\-]*[123](?![0-9])|\/SP\/IJE\/|SURAT[\s_]+PERINGATAN/i.test(String(s || '')); };
+  // satuan yang dikirim: tiap file hasil split, atau PDF final dokumen
+  function units(d) {
+    var sp = (d.splits || []).filter(function (x) { return isSp(x.name); });
+    if (sp.length) return sp.map(function (x) { return { name: x.name, url: x.url }; });
+    var name = d.finalName || d.name;
+    return isSp(name) || isSp(d.name) || isSp(d.jenis) ? [{ name: name, alt: d.name, url: d.finalUrl }] : [];
+  }
+  function hit(u, d) {
+    var id = fid(u.url), names = [norm(u.name), norm(u.alt)].filter(Boolean), no = spNo(u.name) || spNo(u.alt), born = Date.parse(d.createdAt) || 0, best = 0;
+    M.log.forEach(function (e) {
+      var t = Date.parse(e.sentAt || e.at) || 0, a = e.attach || {};
+      var same = (id && fid(a.url) === id) || (t >= born && (names.indexOf(norm(a.name)) >= 0 || (no && (spNo(a.name) === no || spNo(e.subject) === no))));
+      if (same && t > best) best = t;
+    });
+    return best;
+  }
+  function state(d) {
+    if (!M.log || !may()) return null;
+    var us = units(d); if (!us.length) return null;
+    var whole = fid(d.finalUrl), all = 0;
+    if (whole) M.log.forEach(function (e) { if (fid((e.attach || {}).url) === whole) all = Math.max(all, Date.parse(e.sentAt || e.at) || 0); });
+    var left = [], last = all, n = 0;
+    us.forEach(function (u) { var t = all || hit(u, d); if (t) { n++; last = Math.max(last, t); } else left.push(u.name); });
+    return { n: n, total: us.length, at: last, left: left };
+  }
+  var when = function (t) { return new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', ''); };
+  function badge(d) {
+    var s = state(d); if (!s || !s.n) return '';
+    var full = s.n === s.total;
+    return '<span class="sgr-mail' + (full ? '' : ' part') + '" title="' + esc(full ? 'Sudah di-email ' + when(s.at) + ' WIB' : 'Belum di-email: ' + s.left.join(', ')) + '"><i class="fa-solid fa-envelope-circle-check"></i>Terkirim ' + (full ? esc(when(s.at)) : s.n + '/' + s.total) + '</span>';
+  }
+  function load(force) {
+    if (M.busy || !may() || (!force && Date.now() - M.at < 60000)) return;
+    M.busy = true;
+    Promise.all(['SP1', 'SP2', 'SP3'].map(function (j) { return callApi('mail.log', { status: 'terkirim', jenis: j, limit: 300 }, 60000); }))
+      .then(function (r) { M.log = [].concat.apply([], r.map(function (x) { return (x.items || []).filter(function (e) { return e.status === 'terkirim'; }); })); M.at = Date.now(); M.busy = false; sgRender(); })
+      .catch(function () { M.at = Date.now(); M.busy = false; });
+  }
+  var row = sgRow;
+  window.sgRow = sgRow = function (d) {
+    var h = row.apply(this, arguments);
+    try { var b = badge(d); if (b) h = h.replace(/(<span class="sgr-t">[\s\S]*?<\/small>)/, function (m) { return m + b; }); } catch (e) { }
+    return h;
+  };
+  var render = sgRender;
+  window.sgRender = sgRender = function () {
+    if (SG.st !== 'selesai') M.only = false;
+    var scope = sgScopeDocs, on = M.only && M.log && may(), r;
+    if (on) window.sgScopeDocs = sgScopeDocs = function () { return scope().filter(function (d) { var s = state(d); return s && d.status === 'selesai' && s.n < s.total; }); };
+    try { r = render.apply(this, arguments); } finally { if (on) window.sgScopeDocs = sgScopeDocs = scope; }
+    var bar = document.getElementById('sg-summary');
+    if (bar && M.log && may()) {
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.id = 'sg-unsent'; btn.className = 'surat-tab' + (M.only ? ' on' : '');
+      btn.innerHTML = '<i class="fa-solid fa-envelope"></i>Belum di-email';
+      btn.title = 'Dokumen SP selesai TTD yang belum dikirim lewat aplikasi';
+      btn.onclick = function () { M.only = !M.only; if (M.only) SG.st = 'selesai'; SG.limit = 20; sgRender(); };
+      bar.appendChild(btn);
+    }
+    var v = bar && bar.closest('.tab-view');
+    if (v && !v.classList.contains('hidden')) load();
+    return r;
+  };
+  var api = callApi;
+  window.callApi = callApi = function (action) {
+    var p = api.apply(this, arguments);
+    if (action === 'mail.send' || action === 'mail.approve') p.then(function () { M.at = 0; load(true); }, function () { });
+    return p;
+  };
+})();
+</script>
 </body>
 </html>
