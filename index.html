@@ -9595,6 +9595,7 @@ if(typeof openRecAdd==="function"){
 </script>
 <style id="sg-mail-css">
 .sgr-mail{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(16,185,129,.14);color:#047857;width:max-content;max-width:100%;margin-top:4px;line-height:1.5}
+.sgr-mail.bad{background:rgba(244,63,94,.14);color:#be123c}.dark .sgr-mail.bad{color:#fda4af}
 .sgr-mail.part{background:rgba(245,158,11,.16);color:#b45309}
 .dark .sgr-mail{color:#6ee7b7}.dark .sgr-mail.part{color:#fcd34d}
 </style>
@@ -9604,10 +9605,13 @@ if(typeof openRecAdd==="function"){
   if (typeof sgRender !== 'function' || typeof sgRow !== 'function') return;
   var M = { log: null, at: 0, busy: false, only: false };
   var may = function () { return !!currentUser && (currentUser.role === 'owner' || (typeof can === 'function' && can('mail'))); };
-  var norm = function (s) { return String(s || '').replace(/\.pdf$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+  var norm = function (s) { return String(s || '').replace(/\.pdf$/i, '').replace(/(\s*\((\d{1,2}|\d{6}-\d{6})\))+\s*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
   var fid = function (u) { var m = String(u || '').match(/\/d\/([\w-]{20,})/) || String(u || '').match(/[?&]id=([\w-]{20,})/); return m ? m[1] : ''; };
   var spNo = function (s) { var m = String(s || '').toUpperCase().replace(/[_\s\-]+/g, '/').replace(/\/+/g, '/').match(/\d{1,4}\/SP\/IJE\/[IVX]+\/\d{4}/); return m ? m[0] : ''; };
   var isSp = function (s) { return /(^|[^A-Z])SP[\s_\-]*[123](?![0-9])|\/SP\/IJE\/|SURAT[\s_]+PERINGATAN/i.test(String(s || '')); };
+  var co = function (s) { return norm(String(s || '').replace(/^\s*(PT|CV)\b\.?/i, '')); };
+  var parts = function (s) { var m = String(s || '').replace(/\.pdf$/i, '').match(/^\s*SP[\s_\-]*([123])\s+-\s+(.+?)\s+-\s+(.+?)(?:\s+-\s+TTD.*)?$/i); return m ? { j: 'SP' + m[1], st: norm(m[2]), m: co(m[3]) } : null; };
+  var sameSp = function (k, e) { var m = co(e.mitra); return !!(k && k.st && k.m && m && e.jenis === k.j && norm(e.stasiun) === k.st && (m.indexOf(k.m) === 0 || k.m.indexOf(m) === 0)); };
   // satuan yang dikirim: tiap file hasil split, atau PDF final dokumen
   function units(d) {
     var sp = (d.splits || []).filter(function (x) { return isSp(x.name); });
@@ -9616,34 +9620,41 @@ if(typeof openRecAdd==="function"){
     return isSp(name) || isSp(d.name) || isSp(d.jenis) ? [{ name: name, alt: d.name, url: d.finalUrl }] : [];
   }
   function hit(u, d) {
-    var id = fid(u.url), names = [norm(u.name), norm(u.alt)].filter(Boolean), no = spNo(u.name) || spNo(u.alt), born = Date.parse(d.createdAt) || 0, best = 0;
+    var id = fid(u.url), names = [norm(u.name), norm(u.alt)].filter(Boolean), no = spNo(u.name) || spNo(u.alt), born = Date.parse(d.createdAt) || 0, key = parts(u.name) || parts(u.alt), ok = 0, bad = null;
     M.log.forEach(function (e) {
       var t = Date.parse(e.sentAt || e.at) || 0, a = e.attach || {};
-      var same = (id && fid(a.url) === id) || (t >= born && (names.indexOf(norm(a.name)) >= 0 || (no && (spNo(a.name) === no || spNo(e.subject) === no))));
-      if (same && t > best) best = t;
+      var same = (id && fid(a.url) === id) || (t >= born && (names.indexOf(norm(a.name)) >= 0 || (no && (spNo(a.name) === no || spNo(e.subject) === no)) || sameSp(key, e)));
+      if (!same) return;
+      if (e.status === 'terkirim') { if (t > ok) ok = t; } else if (!bad || t > bad.t) bad = { t: t, err: e.err || '' };
     });
-    return best;
+    return { t: ok, bad: ok ? null : bad };
   }
   function state(d) {
     if (!M.log || !may()) return null;
     var us = units(d); if (!us.length) return null;
     var whole = fid(d.finalUrl), all = 0;
-    if (whole) M.log.forEach(function (e) { if (fid((e.attach || {}).url) === whole) all = Math.max(all, Date.parse(e.sentAt || e.at) || 0); });
-    var left = [], last = all, n = 0;
-    us.forEach(function (u) { var t = all || hit(u, d); if (t) { n++; last = Math.max(last, t); } else left.push(u.name); });
-    return { n: n, total: us.length, at: last, left: left };
+    if (whole) M.log.forEach(function (e) { if (e.status === 'terkirim' && fid((e.attach || {}).url) === whole) all = Math.max(all, Date.parse(e.sentAt || e.at) || 0); });
+    var left = [], fail = [], last = all, n = 0;
+    us.forEach(function (u) {
+      var h = all ? { t: all } : hit(u, d);
+      if (h.t) { n++; last = Math.max(last, h.t); } else { left.push(u.name); if (h.bad) fail.push(h.bad); }
+    });
+    fail.sort(function (a, b) { return b.t - a.t; });
+    return { n: n, total: us.length, at: last, left: left, fail: fail };
   }
   var when = function (t) { return new Date(t).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', ''); };
   function badge(d) {
-    var s = state(d); if (!s || !s.n) return '';
-    var full = s.n === s.total;
-    return '<span class="sgr-mail' + (full ? '' : ' part') + '" title="' + esc(full ? 'Sudah di-email ' + when(s.at) + ' WIB' : 'Belum di-email: ' + s.left.join(', ')) + '"><i class="fa-solid fa-envelope-circle-check"></i>Terkirim ' + (full ? esc(when(s.at)) : s.n + '/' + s.total) + '</span>';
+    var s = state(d); if (!s) return '';
+    var full = s.n === s.total, out = '';
+    if (s.n) out = '<span class="sgr-mail' + (full ? '' : ' part') + '" title="' + esc(full ? 'Sudah di-email ' + when(s.at) + ' WIB' : 'Belum di-email: ' + s.left.join(', ')) + '"><i class="fa-solid fa-envelope-circle-check"></i>Terkirim ' + (full ? esc(when(s.at)) : s.n + '/' + s.total) + '</span>';
+    if (s.fail.length) out += '<span class="sgr-mail bad" title="' + esc(s.fail[0].err) + '"><i class="fa-solid fa-triangle-exclamation"></i>Gagal terkirim ' + esc(when(s.fail[0].t)) + (/domain|alamat|address/i.test(s.fail[0].err) ? ' \u00b7 cek alamat email' : '') + '</span>';
+    return out;
   }
   function load(force) {
     if (M.busy || !may() || (!force && Date.now() - M.at < 60000)) return;
     M.busy = true;
-    Promise.all(['SP1', 'SP2', 'SP3'].map(function (j) { return callApi('mail.log', { status: 'terkirim', jenis: j, limit: 300 }, 60000); }))
-      .then(function (r) { M.log = [].concat.apply([], r.map(function (x) { return (x.items || []).filter(function (e) { return e.status === 'terkirim'; }); })); M.at = Date.now(); M.busy = false; sgRender(); })
+    Promise.all(['SP1', 'SP2', 'SP3'].map(function (j) { return callApi('mail.log', { jenis: j, limit: 300 }, 60000); }))
+      .then(function (r) { M.log = [].concat.apply([], r.map(function (x) { return (x.items || []).filter(function (e) { return e.status === 'terkirim' || e.status === 'gagal'; }); })); M.at = Date.now(); M.busy = false; sgRender(); })
       .catch(function () { M.at = Date.now(); M.busy = false; });
   }
   var row = sgRow;
