@@ -9598,12 +9598,15 @@ if(typeof openRecAdd==="function"){
 .sgr-mail svg{width:13px;height:13px}
 .sgr-mail.part{background:rgba(245,158,11,.18);color:#b45309}.sgr-mail.bad{background:rgba(244,63,94,.16);color:#be123c}
 .dark .sgr-mail{color:#6ee7b7}.dark .sgr-mail.part{color:#fcd34d}.dark .sgr-mail.bad{color:#fda4af}
+#sg-unsent{position:relative;flex:none}#sg-unsent svg{width:16px;height:16px}
+#sg-unsent.on{background:rgba(245,158,11,.22);color:#b45309}.dark #sg-unsent.on{color:#fcd34d}
+#sg-unsent i{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#d97706;color:#fff;font:800 10px/17px sans-serif;font-style:normal;text-align:center}
 </style>
 <script id="sg-mail-mark">
 /* v158: ikon email pada dokumen SP di Signing (hijau terkirim, kuning sebagian, merah gagal). Sumber: Riwayat Email, disimpan di browser. */
 (function () {
   if (typeof sgRender !== 'function' || typeof sgRow !== 'function') return;
-  var M = { log: null, at: 0, busy: false, again: false, user: '', by: {}, tries: 0 };
+  var M = { log: null, at: 0, busy: false, again: false, user: '', by: {}, tries: 0, only: false };
   var TYPES = ['SP1', 'SP2', 'SP3'];
   var may = function () { return !!currentUser && (currentUser.role === 'owner' || (typeof can === 'function' && can('mail'))); };
   var norm = function (s) { return String(s || '').replace(/\.pdf$/i, '').replace(/(\s*\((\d{1,2}|\d{6}-\d{6})\))+\s*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
@@ -9698,10 +9701,40 @@ if(typeof openRecAdd==="function"){
     try { var b = badge(d); if (b) h = h.replace(/(<span class="sgr-t">[\s\S]*?<small>)/, function (m) { return m + b; }); } catch (e) { }
     return h;
   };
+  // ikon di sebelah reset pencarian: tampilkan hanya SP selesai TTD yang belum di-email
+  var unsent = function (d) { var s = d && d.status === 'selesai' ? state(d) : null; return !!s && s.n < s.total; };
+  function unsentButton() {
+    var list = document.getElementById('sg-list'), view = list && list.closest('.tab-view'); if (!view) return;
+    var reset = view.querySelector('[aria-label="Reset pencarian"]'), btn = document.getElementById('sg-unsent');
+    if (!reset) return;
+    if (!may()) { if (btn) btn.remove(); M.only = false; return; }
+    if (!btn) {
+      btn = document.createElement('button'); btn.type = 'button'; btn.id = 'sg-unsent'; btn.className = 'btn btn-ghost';
+      btn.onclick = function () {
+        if (!M.log) { toast('Riwayat email masih dimuat, coba lagi sebentar', 'error', 3000); load(true); return; }
+        M.only = !M.only; if (M.only) SG.st = 'selesai'; SG.limit = 20; sgRender();
+      };
+      reset.addEventListener('click', function () { M.only = false; }, true);
+      reset.parentNode.insertBefore(btn, reset.nextSibling);
+    }
+    var all = M.log ? sgScopeDocs().filter(unsent) : [], label = M.only ? 'Tampilkan semua dokumen' : 'SP belum di-email';
+    btn.title = label; btn.setAttribute('aria-label', label); btn.setAttribute('aria-pressed', M.only ? 'true' : 'false'); btn.classList.toggle('on', M.only);
+    btn.innerHTML = SVG('<path d="M22 12V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h9"/><path d="m3 7 9 6 9-6"/><path d="m17 16 5 5M22 16l-5 5"/>') + (all.length ? '<i>' + all.length + '</i>' : '');
+    if (!M.only || !M.log) return;
+    var byId = {}; all.forEach(function (d) { byId[d.id] = 1; });
+    var left = 0;
+    [].forEach.call(list.querySelectorAll('.sgr'), function (el) { if (byId[el.dataset.id]) left++; else el.remove(); });
+    var count = document.getElementById('sg-count'); if (count) count.textContent = left + ' dokumen';
+    if (!left) list.innerHTML = '<p class="text-center text-slate-500 text-[12px] py-6">Semua SP di daftar ini sudah di-email.</p>';
+  }
   var render = sgRender;
   window.sgRender = sgRender = function () {
     restore();
-    var r = render.apply(this, arguments);
+    if (SG.st !== 'selesai') M.only = false;
+    var limit = SG.limit, r;
+    if (M.only) SG.limit = 100000;   // tampilkan semua, tanpa "Muat lagi"
+    try { r = render.apply(this, arguments); } finally { SG.limit = limit; }
+    try { unsentButton(); } catch (e) { }
     setTimeout(function () { if (shown()) load(); }, 0);
     return r;
   };
