@@ -9750,5 +9750,104 @@ if(typeof openRecAdd==="function"){
   };
 })();
 </script>
+<style id="sg-order-css">
+#sgw-signers{position:relative}
+.sgo-h{display:inline-flex;align-items:center;justify-content:center;width:26px;height:34px;margin:0 -4px;flex:none;border:0;padding:0;border-radius:8px;background:transparent;color:#94a3b8;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.sgo-h:hover,.sgo-h:focus-visible{background:rgba(53,88,200,.12);color:#3558c8}.sgo-h svg{width:14px;height:18px;pointer-events:none}
+#sgw-signers .sg-srow{align-items:center;flex-wrap:nowrap}
+.sgo-on .sgo-m{transition:transform .16s ease}
+.sgo-on .sgo-drag .sgo-m{transition:none;position:relative;z-index:6}
+.sgo-on .sgo-drag .sgo-h{background:#fff;color:#3558c8;box-shadow:0 8px 20px rgba(15,23,42,.2)}
+.sgo-on .sgo-drag [data-f=name]{border-color:#3558c8!important;box-shadow:0 8px 20px rgba(15,23,42,.2)!important;background:#fff}
+.dark .sgo-on .sgo-drag .sgo-h,.dark .sgo-on .sgo-drag [data-f=name]{background:#1e293b}
+.sgo-on,.sgo-on *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+@media (prefers-reduced-motion:reduce){.sgo-on .sgo-m{transition:none}}
+</style>
+<script id="sg-order">
+/* v160: nama penanda tangan bisa digeser, nomor tetap di tempat (mouse, sentuh, atau panah atas/bawah pada pegangan).
+   Kotak TTD dari template dikunci ke orangnya, jadi tidak tertukar saat urutan berubah atau ada nama dihapus. */
+(function () {
+  if (typeof sgRenderSigners !== 'function' || typeof SGW === 'undefined') return;
+  var GRIP = '<svg viewBox="0 0 14 18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="3" r="1.6"/><circle cx="10" cy="3" r="1.6"/><circle cx="4" cy="9" r="1.6"/><circle cx="10" cy="9" r="1.6"/><circle cx="4" cy="15" r="1.6"/><circle cx="10" cy="15" r="1.6"/></svg>';
+  var box = function () { return document.getElementById('sgw-signers'); };
+  var rowsOf = function (b) { return [].slice.call(b.querySelectorAll(':scope > [data-sid]')); };
+  // posisi kotak template memakai nomor urut (si): simpan ID orangnya, lalu hitung ulang nomornya
+  function lock() {
+    [SGW.tplFields, SGW.tplFieldsAll].forEach(function (list) {
+      (list || []).forEach(function (f) {
+        if (f.sid === undefined) f.sid = (SGW.signers[f.si] || {}).id || '';
+        f.si = SGW.signers.findIndex(function (s) { return s.id === f.sid; });
+      });
+    });
+  }
+  function shift(row, t) { [].forEach.call(row.querySelectorAll(':scope > .sgo-m'), function (e) { e.style.transform = t; }); }
+  function move(from, to, focus) {
+    var n = SGW.signers.length; to = Math.max(0, Math.min(n - 1, to));
+    if (from < 0 || from === to) return;
+    sgKeepSigners();
+    var colors = SGW.signers.map(function (s) { return s.color; });   // nomor dan warnanya tetap, hanya nama yang pindah
+    SGW.signers.splice(to, 0, SGW.signers.splice(from, 1)[0]);
+    SGW.signers.forEach(function (s, i) { s.color = colors[i]; });
+    var id = SGW.signers[to].id;
+    sgRenderSigners();
+    if (focus) { var h = document.querySelector('#sgw-signers [data-sid="' + id + '"] .sgo-h'); if (h) h.focus(); }
+  }
+  function start(ev, row) {
+    if (ev.button || box().classList.contains('sgo-on')) return;
+    ev.preventDefault();
+    if (typeof sgPpClose === 'function') sgPpClose();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var b = box(), rows = rowsOf(b), from = rows.indexOf(row), to = from, y0 = ev.clientY, y = y0, pid = ev.pointerId, raf = 0;
+    var sc = b.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+    var s0 = sc ? sc.scrollTop : 0, pos = rows.map(function (r) { return { t: r.offsetTop, h: r.offsetHeight }; });
+    var step = rows.length > 1 ? (from ? pos[from].t - pos[from - 1].t - pos[from - 1].h : pos[1].t - pos[0].t - pos[0].h) + pos[from].h : 0;
+    b.classList.add('sgo-on'); row.classList.add('sgo-drag');
+    function paint() {
+      var d = y - y0 + (sc ? sc.scrollTop - s0 : 0), last = pos[pos.length - 1];
+      d = Math.max(pos[0].t - pos[from].t - 8, Math.min(last.t + last.h - pos[from].t - pos[from].h + 8, d));
+      var top = pos[from].t + d, bot = top + pos[from].h; to = from;
+      pos.forEach(function (p, i) { var m = p.t + p.h / 2; if (i < from && top < m) to--; else if (i > from && bot > m) to++; });
+      rows.forEach(function (r, i) {
+        shift(r, i === from ? 'translateY(' + d + 'px)' : i > from && i <= to ? 'translateY(' + -step + 'px)' : i < from && i >= to ? 'translateY(' + step + 'px)' : '');
+      });
+    }
+    function tick() {   // gulir otomatis saat mendekati tepi
+      if (sc) { var r = sc.getBoundingClientRect(), v = y < r.top + 44 && y < y0 - 4 ? -9 : y > r.bottom - 44 && y > y0 + 4 ? 9 : 0; if (v) { sc.scrollTop += v; paint(); } }
+      raf = requestAnimationFrame(tick);
+    }
+    function onMove(e) { if (e.pointerId !== pid) return; e.preventDefault(); y = e.clientY; paint(); }
+    function end(ok) {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); window.removeEventListener('keydown', key, true);
+      b.classList.remove('sgo-on'); row.classList.remove('sgo-drag'); rows.forEach(function (r) { shift(r, ''); });
+      if (ok && b.isConnected) move(from, to);
+    }
+    function up(e) { if (e.pointerId === pid) end(true); }
+    function cancel(e) { if (e.pointerId === pid) end(false); }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } }
+    window.addEventListener('pointermove', onMove, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel); window.addEventListener('keydown', key, true);
+    raf = requestAnimationFrame(tick);
+  }
+  var render = sgRenderSigners;
+  window.sgRenderSigners = sgRenderSigners = function () {
+    var r = render.apply(this, arguments);
+    try {
+      lock();
+      var b = box(), rows = b ? rowsOf(b) : [];
+      if (rows.length > 1) rows.forEach(function (row, i) {
+        if (row.querySelector('.sgo-h')) return;
+        var h = document.createElement('button'), nm = (SGW.signers[i] || {}).name || 'penanda tangan ' + (i + 1);
+        h.type = 'button'; h.className = 'sgo-h sgo-m'; h.innerHTML = GRIP; h.title = 'Geser nama ke nomor lain';
+        h.setAttribute('aria-label', 'Ubah urutan ' + nm + ', posisi ' + (i + 1) + '. Tekan panah atas atau bawah');
+        h.addEventListener('pointerdown', function (e) { start(e, row); });
+        h.addEventListener('keydown', function (e) { var d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (d) { e.preventDefault(); move(i, i + d, true); } });
+        var name = row.querySelector('[data-f=name]').closest('[data-sid] > *');
+        name.classList.add('sgo-m'); row.insertBefore(h, name);
+      });
+    } catch (e) { console.log('sg-order', e); }
+    return r;
+  };
+})();
+</script>
 </body>
 </html>
