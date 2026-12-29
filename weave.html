@@ -14003,7 +14003,7 @@ async function contactNudge() {
 /* v29 — Info Perseroan penuh di Cloudflare (D1 + Worker). Sheet "Info Perseroan" tidak dibaca/ditulis lagi oleh aplikasi. */
 (function () {
   "use strict";
-  var URL_PS = "https://starlite-perseroan.hsans-din.workers.dev/";
+  var URL_PS = "https://starlite-perseroan.vmstarlite.workers.dev/";
   var HEAD = ["Nama Singkat", "Nama Perusahaan", "Jenis", "Alamat", "Direksi", "No HP", "Email", "Info", "Status"];
   var PSU = {}, uid = 0;
   function tok() { try { return currentUser ? currentUser.token : ""; } catch (e) { return ""; } }

@@ -132,7 +132,7 @@ button.sm{min-height:38px;padding:0 12px;font-size:13.5px;border-radius:10px}
 <script src="bagan_core.js?v=2"></script>
 <script>
 (function(){
-var API="https://starlite-perseroan.hsans-din.workers.dev/",$=function(i){return document.getElementById(i)},esc=BG.esc;
+var API="https://starlite-perseroan.vmstarlite.workers.dev/",$=function(i){return document.getElementById(i)},esc=BG.esc;
 var S={mode:"fp",row:0,pin:"",names:[],data:{posisi:[]},nid:1,zoom:0,res:null,shut:{}};
 function api(a,b){return fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({action:a},b||{}))}).then(function(r){return r.json()}).then(function(j){if(!j||!j.ok)throw new Error(j&&j.error||"Gagal menghubungi server");return j}).catch(function(e){throw e instanceof TypeError?new Error("Tidak ada koneksi. Periksa internet Anda lalu coba lagi."):e})}
 function msg(id,t,c){$(id).innerHTML=t?'<div class="msg '+c+'">'+esc(t)+"</div>":""}
