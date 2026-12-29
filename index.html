@@ -6949,13 +6949,18 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
       '<div class="pj-field"><label>Dokumen</label><div class="pj-opts" id="pj-g-j"><div class="pj-opt" data-k="ALL">Semua 3 File</div>' + JK.map(function (k) { return '<div class="pj-opt" data-k="' + k + '">' + JN[k].label + '</div>'; }).join('') + '</div></div>' +
       '<div class="pj-field"><label>Format file</label><div class="pj-opts" id="pj-g-f"><div class="pj-opt" data-k="DOC">Google Docs</div><div class="pj-opt" data-k="PDF">PDF</div><div class="pj-opt" data-k="BOTH">Doc + PDF</div></div></div>' +
       '<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:10px"><input type="checkbox" id="pj-g-force"> Generate tetap walau data mitra belum lengkap</label>' +
-      '<p class="pj-sub" style="margin-top:8px">File yang sudah ada di folder mitra dilewati. Link di kolom O/P/Q diganti dengan hasil terbaru.</p>' +
+      '<p class="pj-sub" style="margin-top:8px">Dokumen dibuat baru dari data terkini. Hasil generate lama (Doc dan PDF) dihapus ke Sampah Drive, termasuk editan manual di dalamnya. File hasil upload tidak ikut terhapus.</p>' +
+      '<p class="pj-sub" id="pj-g-warn" style="color:var(--pj-bad);margin-top:6px" hidden></p>' +
       '<div class="pj-row" style="margin-top:12px"><button class="pj-btn pri" id="pj-g-go"><i class="fa-solid fa-play"></i> Proses</button></div><div class="pj-prog" id="pj-g-prog" hidden><i></i></div><div class="pj-log" id="pj-g-log" hidden></div>';
     var ov = overlay(h, false);
     function paint() {
       ov.querySelectorAll('#pj-g-j .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === 'ALL' ? st.sel.length === 3 : st.sel.indexOf(o.dataset.k) >= 0); });
       ov.querySelectorAll('#pj-g-f .pj-opt').forEach(function (o) { o.classList.toggle('on', o.dataset.k === st.fmt); });
       $id('pj-g-go').disabled = !st.sel.length;
+      var sgn = [], w = $id('pj-g-warn');   // sudah TTD (Done Sign IJE ke atas): link di sheet akan diganti draft baru
+      ids.forEach(function (id) { var x = byId(id); st.sel.forEach(function (k) { if (rank(val(x, JN[k].st)) >= 7) sgn.push(val(x, C.NAMA) + ' (' + JN[k].label + ')'); }); });
+      w.hidden = !sgn.length;
+      w.textContent = sgn.length ? 'Perhatian: ' + sgn.length + ' dokumen sudah tahap tanda tangan. Link-nya akan diganti draft baru yang belum ditandatangani: ' + sgn.slice(0, 5).join(', ') + (sgn.length > 5 ? ', dan ' + (sgn.length - 5) + ' lainnya' : '') + '.' : '';
     }
     ov.querySelectorAll('#pj-g-j .pj-opt').forEach(function (o) { o.onclick = function () { var k = o.dataset.k; if (k === 'ALL') st.sel = JK.slice(); else { var i = st.sel.indexOf(k); if (i >= 0) st.sel.splice(i, 1); else st.sel.push(k); } paint(); }; });
     ov.querySelectorAll('#pj-g-f .pj-opt').forEach(function (o) { o.onclick = function () { st.fmt = o.dataset.k; paint(); }; });
@@ -6971,7 +6976,7 @@ html.dark .sgv-skipsum, html.dark .sgx-ribbon { color: #fcd34d; background: rgba
         api('pj.generate', { id: id, row: x.row, nama: val(x, C.NAMA), jenis: st.sel, fmt: st.fmt, force: force }, 330000).then(function (r) {
           lines.pop();
           if (r.blocked) add('er', '✕ ' + E(val(x, C.NAMA)) + ': ' + E(r.pesan));
-          (r.hasil || []).forEach(function (h) { add(h.status === 'gagal' ? 'er' : 'ok', (h.status === 'gagal' ? '✕ ' : h.status === 'skip' ? '↷ ' : '✓ ') + E(r.mitra) + ' — ' + E(h.jenis) + ' ' + (h.status === 'gagal' ? E(h.pesan) : h.status === 'skip' ? 'sudah ada, dilewati' : 'dibuat [' + E(h.dibuat) + ']' + (h.kosong && h.kosong.length ? ' · placeholder kosong: ' + E(h.kosong.join(' ')) : ''))); });
+          (r.hasil || []).forEach(function (h) { add(h.status === 'gagal' ? 'er' : 'ok', (h.status === 'gagal' ? '✕ ' : h.status === 'skip' ? '↷ ' : '✓ ') + E(r.mitra) + ' — ' + E(h.jenis) + ' ' + (h.status === 'gagal' ? E(h.pesan) : h.status === 'skip' ? 'sudah ada, dilewati' : 'dibuat [' + E(h.dibuat) + ']' + (h.dihapus ? ' · ' + h.dihapus + ' file lama dihapus' : '') + (h.gagalHapus && h.gagalHapus.length ? ' · file lama gagal dihapus, hapus manual di Drive: ' + E(h.gagalHapus.join(', ')) : '') + (h.admLama ? ' · link yang dulu dikirim ke Admin sudah tidak berlaku, kirim ulang' : '') + (h.kosong && h.kosong.length ? ' · placeholder kosong: ' + E(h.kosong.join(' ')) : ''))); });
           putV(id, r.v);
         }).catch(function (e) { lines.pop(); add('er', '✕ ' + E(val(x, C.NAMA)) + ': ' + E(e.message)); }).then(function () { i++; $id('pj-g-prog').firstChild.style.width = Math.round(i / n * 100) + '%'; next(); });
       })();
