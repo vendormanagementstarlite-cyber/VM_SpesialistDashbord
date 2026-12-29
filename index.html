@@ -9849,5 +9849,47 @@ if(typeof openRecAdd==="function"){
   };
 })();
 </script>
+<script id="sg-cepat">
+/* v162: PDF final Signing disimpan ke Drive beberapa sekaligus, dicoba ulang sekali, dan halaman memberi peringatan bila ditutup sebelum selesai */
+(function(){
+  if(typeof sgFinalQueue!=="function"||typeof sgStamp!=="function"||typeof callApi!=="function")return;
+  var SEKALIGUS=3,tahan=0;
+  window.addEventListener("beforeunload",function(e){if(tahan>0){e.preventDefault();e.returnValue=""}});
+  async function jaga(f){tahan++;try{return await f()}finally{tahan--}}
+  async function simpan(p){
+    try{return await callApi("sign.finalize",p,3e5)}
+    catch(e){if(/PIN|tidak valid|tidak ditemukan|Belum semua|Sesi/i.test(e.message||""))throw e;await new Promise(function(r){setTimeout(r,2500)});return callApi("sign.finalize",p,3e5)}
+  }
+  async function kolam(list,kerja){var i=0;async function satu(){while(i<list.length){var x=list[i++];await kerja(x)}}var a=[];for(var k=0;k<Math.min(SEKALIGUS,list.length);k++)a.push(satu());await Promise.all(a)}
+  var lamaFinal=sgPublicFinal;
+  sgPublicFinal=function(){var t=this,a=arguments;return jaga(function(){return lamaFinal.apply(t,a)})};
+  sgFinalQueue=function(daftar){return jaga(async function(){
+    var k=document.createElement("div");k.className="sg-banner mt-3";var w=document.querySelector(".sg-main .sg-card");if(w)w.appendChild(k);
+    var sudah=0,gagal=0,n=daftar.length;loadPdfLib().catch(function(){});
+    function tulis(){k.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i><div>Menyimpan dokumen final ke Drive: <b>'+sudah+" dari "+n+"</b> selesai. Jangan tutup halaman ini dulu.</div>"}
+    tulis();
+    await kolam(daftar,async function(it){
+      var x=it.x,S=it.bundle||{};
+      try{
+        var b=await SGC.get(x.fileId);
+        if(!b){var r=await sbRpc("sg_auth",{p_t:x.t,p_signer:x.signer,p_pin:SGP.me.pin},9e4);if(r&&r.pdf)b=b64ToBytes(r.pdf)}
+        if(!b)throw new Error("PDF tidak bisa diambil");
+        var f=await sgStamp(b,S.doc,S.signatures);
+        await simpan({t:x.t,signer:x.signer,pin:SGP.me.pin,pdfBase64:bytesToB64(f)});sudah++;
+      }catch(e){gagal++;console.warn("final",x.id,e)}
+      tulis();
+    });
+    k.className="sg-banner "+(gagal?"":"ok ")+"mt-3";
+    k.innerHTML=gagal?'<i class="fa-solid fa-circle-info"></i><div>'+sudah+" dokumen final tersimpan. "+gagal+" lainnya akan disusun otomatis oleh pengirim. Tanda tangan Anda aman.</div>":'<i class="fa-solid fa-circle-check"></i><div>Dokumen final sudah disimpan. Status di bawah sudah diperbarui.</div>';
+    try{await sgInboxFetch();SGP.inInbox&&sgInboxRender()}catch(e){}
+  })};
+  if(typeof sgAutoFinal==="function")sgAutoFinal=async function(){
+    if(SG.autoBusy)return;SG.autoBusy=true;
+    try{await jaga(function(){return kolam(SG.docs.filter(function(d){return d.status==="lengkap"}),async function(d){
+      try{var b=await callApi("sign.bundle",{id:d.id},18e4),x=await sgBuildFinal(b.pdf,b.doc,b.signatures),r=await simpan({id:d.id,pdfBase64:x});if(r.doc)sgUpsert(r.doc);showToast('Dokumen final "'+d.name+'" sudah jadi',"success")}catch(e){console.warn("Auto final gagal:",e)}
+    })})}finally{SG.autoBusy=false}
+  };
+})();
+</script>
 </body>
 </html>
