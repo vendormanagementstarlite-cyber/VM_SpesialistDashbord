@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Registrasi Mitra STARLITE</title>
 <meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>/* status diambil sejak awal, bersamaan dengan pemuatan halaman */
+(function () { var r = (new URLSearchParams(location.search).get("r") || "").toLowerCase(); if (!/^[a-f0-9]{32}$/.test(r)) return; window.__pre = fetch("https://script.google.com/macros/s/AKfycby9hJGo8rN0atk6OguUTA4v4Eq2skh1j3ic-jm1U6Rf-AE_JlHgW9MzPZCrlXHSpW-Y/exec", { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "reg.pub.get", r: r }) }).then(function (x) { return x.json(); }).catch(function () { return null; }); })();</script>
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--ink:#0e2a47;--ink2:#47617d;--mute:#7b8fa6;--line:#d8e2ec;--line2:#e9eff5;--bg:#eef4fa;--card:#fff;--blue:#0b5cad;--blue2:#0a4a8c;--sky:#e7f1fb;--ok:#0f8a5f;--okbg:#e6f6ef;--bad:#c2372c;--badbg:#fdeceb;--warn:#a56300;--warnbg:#fff4e0;--r:14px}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -335,7 +337,7 @@ function render() {
   else html += '<div class="grid">' + s.fields.map(fieldHtml).join("") + "</div>";
   if (last) html += '<div class="f full" id="f__ttd"><label class="l">Tanda tangan<b>*</b></label>'
     + '<div class="tip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span><b>Wajib memakai stempel perusahaan. Tanpa stempel, registrasi tidak akan diproses.</b> Tanda tangani di kertas putih, bubuhkan stempel perusahaan, lalu foto atau pindai dan unggah di sini.</span></div>'
-    + '<div class="sig up" id="sigup" tabindex="0" role="button">' + (V.sig && V.sig.up ? '<img id="sigimg" alt="Tanda tangan dan stempel" src="' + V.sig.img + '">' : '<div class="ph2">' + IC_UP + '<span><b>Unggah foto/scan tanda tangan</b> atau seret ke sini<br><small>JPG atau PNG, latar putih, tanda tangan dan stempel terlihat jelas</small></span></div>') + '</div><input type="file" id="sigfile" accept="image/jpeg,image/png" hidden>'
+    + '<div class="sig up" id="sigup" tabindex="0" role="button">' + (V.sig && V.sig.lama ? '<div class="ph2"><span><b>Tanda tangan sebelumnya sudah tersimpan</b> dan tetap dipakai. Klik di sini hanya bila perlu menggantinya.</span></div>' : V.sig && V.sig.up ? '<img id="sigimg" alt="Tanda tangan dan stempel" src="' + V.sig.img + '">' : '<div class="ph2">' + IC_UP + '<span><b>Unggah foto/scan tanda tangan</b> atau seret ke sini<br><small>JPG atau PNG, latar putih, tanda tangan dan stempel terlihat jelas</small></span></div>') + '</div><input type="file" id="sigfile" accept="image/jpeg,image/png" hidden>'
     + '<div class="sigbar"><span>Gambar dirapikan otomatis dan ditempel di dokumen registrasi.</span>' + (V.sig && V.sig.up ? '<button type="button" id="sigclr">Ganti gambar</button>' : "") + "</div>"
     + '<div class="e" id="e__ttd" role="alert"></div></div>';
   html += '<div class="state" id="state"></div></section>';
@@ -533,7 +535,7 @@ async function submit() {
   var data = {}; Object.keys(F).forEach(function (k) { var f = F[k]; if (f.type !== "file" && visible(f)) data[k] = f.type === "check" ? st.data[k] === true : norm(st.data[k]); });
   var files = {}; Object.keys(st.files).forEach(function (k) { if (F[k] && visible(F[k])) files[k] = (st.files[k] || []).filter(function (x) { return x.id; }).map(function (x) { return { id: x.id, name: x.name }; }); });
   try {
-    var r = await api(LENG ? "reg.pub.complete" : "reg.pub.submit", { t: LENG, d: DRAFT, data: data, files: files, sign: { img: V.sig.img }, hp: $("hpf").value, ua: navigator.userAgent }, 1);
+    var r = await api(LENG ? "reg.pub.complete" : "reg.pub.submit", { t: LENG, d: DRAFT, data: data, files: files, sign: { img: V.sig.lama ? "" : V.sig.img }, hp: $("hpf").value, ua: navigator.userAgent }, 1);
     if (!r.ok) {
       anim.close();
       V.errs = st.serr = r.errors || {}; st.seen.__server = 1; var keys = Object.keys(V.errs);
@@ -577,7 +579,7 @@ function sending() {
   };
 }
 function done(r) {
-  if (LENG) { $("bar").remove(); $("rail").remove(); $("main").innerHTML = '<section class="card done"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Data berhasil dilengkapi</h2><p>Nomor registrasi</p><div class="no">' + esc(r.nomor) + "</div><p>Terima kasih. Tim Vendor Management akan memeriksa data Anda.</p></section>"; window.scrollTo(0, 0); return; }
+  if (LENG) { $("bar").remove(); $("rail").remove(); $("main").innerHTML = '<section class="card done"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Data berhasil dilengkapi</h2><p>Nomor registrasi</p><div class="no">' + esc(r.nomor) + "</div><p>Terima kasih. Tim Vendor Management akan memeriksa data Anda.</p><p><a href='" + esc(location.pathname + "?r=" + LENG) + "'>Lihat progres registrasi</a></p></section>"; window.scrollTo(0, 0); return; }
   var link = location.origin + location.pathname + "?r=" + r.token;
   $("bar").remove(); $("rail").remove();
   $("main").innerHTML = '<section class="card done"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Registrasi terkirim</h2>'
@@ -600,26 +602,33 @@ function fbHtml(fb) {
     return '<div class="it"><small>' + esc(tgl(f.at)) + "</small>" + (f.note ? esc(f.note).replace(/\n/g, "<br>") : "") + (f.items && f.items.length ? "<ul>" + f.items.map(function (x) { return "<li><b>" + esc(x.bagian) + ":</b> " + esc(x.isi) + "</li>"; }).join("") + "</ul>" : "") + "</div>";
   }).join("") + "</div>";
 }
+function baikiHtml(g) {
+  if (g.perbaiki) return '<div class="fbk"><h3>' + (g.ttdUlang ? "Data dan tanda tangan perlu diperbaiki" : "Data perlu diperbaiki") + '</h3><p style="margin:0 0 12px;font-size:13.5px">Isian dan file sebelumnya sudah tersimpan. Perbaiki atau tambahkan bagian yang diminta pada feedback di bawah, lalu kirim ulang.' + (g.ttdUlang ? " Tanda tangan berstempel wajib diunggah ulang di langkah terakhir." : "") + '</p><a class="btn pri" id="go-baiki" href="' + esc(location.pathname + "?lengkapi=" + REV) + '" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px"><i class="fa-solid fa-pen-to-square"></i> Perbaiki data</a></div>';
+  if (g.diperbaikiAt) { var t = ""; try { t = new Date(g.diperbaikiAt).toLocaleString("id-ID", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { } return '<div class="fbk"><h3>Perbaikan sudah diterima</h3><p style="margin:0;font-size:13.5px">Perbaikan data Anda kami terima pada ' + esc(t) + " dan sedang diperiksa.</p></div>"; }
+  return "";
+}
 function statusPage(g) {
   $("bar").remove(); $("rail").remove();
   var msg = { diajukan: "Registrasi Anda sedang diperiksa oleh tim Vendor Management.", ttd: "Registrasi Anda sudah disetujui dan sedang dalam proses tanda tangan.", lengkap: "Registrasi Anda sudah ditandatangani lengkap.", aktif: "Selamat, perusahaan Anda sudah terdaftar sebagai mitra STARLITE.", ditolak: "Registrasi Anda tidak dapat dilanjutkan. Bila ingin mendaftar lagi, isi formulir baru dengan data yang benar.", dikembalikan: "Registrasi Anda sedang diperiksa.", batal: "Registrasi ini dibatalkan." }[g.status] || "";
   var S = g.status, ok = S === "lengkap" || S === "aktif", no = S === "ditolak", cur = S === "diajukan" ? 1 : S === "ttd" ? 2 : 3;
   var stp = [["fa-paper-plane", "Mengajukan", 0], ["fa-magnifying-glass", "Verifikasi", 1], [no ? "fa-circle-xmark" : "fa-circle-check", no ? "Ditolak" : "Disetujui", 2]].map(function (x, i) { var done = i < cur || (i === 2 && ok), act = i === cur && !ok && !no, bad = no && i === 2; if (no && i === 1) done = true; return '<li class="' + (bad ? "bad " : done ? "ok " : act ? "act " : "") + '"><i class="fa-solid ' + x[0] + '"></i><span>' + x[1] + "</span></li>"; }).join("");
-  $("main").innerHTML = '<section class="card done"><h2>' + esc(g.nama || "Registrasi") + '</h2><div class="no">' + esc(g.nomor) + '</div><ol class="rst">' + stp + "</ol><p><b>" + (ok ? '<i class="fa-solid fa-circle-check" style="color:var(--ok)"></i> ' : no ? '<i class="fa-solid fa-circle-xmark" style="color:var(--bad)"></i> ' : "") + esc(ok ? "Disetujui" : no ? "Ditolak" : S === "ttd" ? "Disetujui, proses tanda tangan" : "Verifikasi") + "</b></p><p>" + esc(msg) + "</p>" + (g.ttd && g.ttd.total ? "<p>Tanda tangan: <b>" + g.ttd.done + " dari " + g.ttd.total + "</b> sudah menandatangani.</p>" : "") + (g.note && (g.status === "ditolak" || g.status === "batal") ? '<div class="fbk"><h3>Catatan Vendor Management</h3><div class="it">' + esc(g.note).replace(/\n/g, "<br>") + "</div></div>" : "") + nextHtml(g.next) + fbHtml(g.fb) + "</section>";
+  $("main").innerHTML = '<section class="card done"><h2>' + esc(g.nama || "Registrasi") + '</h2><div class="no">' + esc(g.nomor) + '</div><ol class="rst">' + stp + "</ol><p><b>" + (ok ? '<i class="fa-solid fa-circle-check" style="color:var(--ok)"></i> ' : no ? '<i class="fa-solid fa-circle-xmark" style="color:var(--bad)"></i> ' : "") + esc(ok ? "Disetujui" : no ? "Ditolak" : S === "ttd" ? "Disetujui, proses tanda tangan" : "Verifikasi") + "</b></p><p>" + esc(msg) + "</p>" + (g.ttd && g.ttd.total ? "<p>Tanda tangan: <b>" + g.ttd.done + " dari " + g.ttd.total + "</b> sudah menandatangani.</p>" : "") + (g.note && (g.status === "ditolak" || g.status === "batal") ? '<div class="fbk"><h3>Catatan Vendor Management</h3><div class="it">' + esc(g.note).replace(/\n/g, "<br>") + "</div></div>" : "") + nextHtml(g.next) + baikiHtml(g) + fbHtml(g.fb) + "</section>";
+  var gb = $("go-baiki"); if (gb && g.isi) gb.addEventListener("click", function () { try { sessionStorage.setItem("reg_pre_" + REV, JSON.stringify({ at: Date.now(), g: g.isi })); } catch (e) { } });
 }
 // ---------- mulai ----------
 async function boot() {
   if (REV) {
     $("main").innerHTML = '<section class="card"><p class="lead">Memuat status registrasi…</p></section>';
-    try { return statusPage(await api("reg.pub.get", { r: REV }, 2)); }
+    try { var pre = await window.__pre; if (pre && pre.ok === false && pre.error) throw new Error(pre.error); return statusPage(pre && pre.ok ? pre : await api("reg.pub.get", { r: REV }, 2)); }
     catch (e) { $("main").innerHTML = '<section class="card"><h2>Tautan tidak bisa dibuka</h2><p class="lead">' + esc(e.message) + "</p></section>"; $("bar").remove(); $("rail").remove(); return; }
   }
   if (LENG) {
     $("main").innerHTML = '<section class="card"><p class="lead">Memuat data registrasi…</p></section>';
     try {
-      var g = await api("reg.pub.complete", { t: LENG, get: 1 }, 2);
+      var g = null; try { var sp = JSON.parse(sessionStorage.getItem("reg_pre_" + LENG) || "null"); sessionStorage.removeItem("reg_pre_" + LENG); if (sp && Date.now() - sp.at < 6e5) g = sp.g; } catch (e) { }
+      if (!g) g = await api("reg.pub.complete", { t: LENG, get: 1 }, 2);
       if (!st.leng) { st.data = Object.assign({}, g.form || {}); st.files = {}; Object.keys(g.files || {}).forEach(function (k) { st.files[k] = (g.files[k] || []).map(function (x) { return { id: x.id, name: x.name, size: x.size, hash: x.hash }; }); }); st.leng = 1; st.step = 0; st.seen = {}; save(); }
-      V.sig = { img: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==", up: true, box: { pts: 999 } };
+      V.sig = g.ttdUlang ? null : { lama: true, img: "", up: true, box: { pts: 999 } };   // tanda tangan lama dipakai kecuali Vendor Management meminta diulang
     } catch (e) { $("main").innerHTML = '<section class="card"><h2>Tautan tidak bisa dibuka</h2><p class="lead">' + esc(e.message) + "</p></section>"; $("bar").remove(); $("rail").remove(); return; }
   }
   Object.keys(st.files).forEach(function (k) { st.files[k] = (st.files[k] || []).filter(function (x) { return x.id; }); });
